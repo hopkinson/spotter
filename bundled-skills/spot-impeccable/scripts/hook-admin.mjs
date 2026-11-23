@@ -394,14 +394,16 @@ function setEnabled(cwd, value) {
 
 function repairHookManifests(cwd) {
   const result = { written: [], already: [], backups: [] };
-  const runtime = path.resolve(fileURLToPath(new URL('..', import.meta.url)));
-  const globalRuntime = ['.agents', '.claude'].some(folder =>
-    runtime === path.join(os.homedir(), folder, 'bundled-skills/spot-impeccable'));
+  const runtime = fs.realpathSync(fileURLToPath(new URL('..', import.meta.url)));
+  const globalRuntime = ['.agents', '.claude'].some(folder => {
+    const bundle = path.join(os.homedir(), folder, 'bundled-skills/spot-impeccable');
+    return fs.existsSync(bundle) && fs.realpathSync(bundle) === runtime;
+  });
   for (const target of HOOK_MANIFEST_TARGETS) {
     const projectBundle = fs.existsSync(path.join(cwd, target.skillRel));
-    const globalBundle = path.join(os.homedir(), target.skillRel);
+    const globalHook = path.join(os.homedir(), target.skillRel, 'scripts/hook.mjs');
     if (!projectBundle && !(globalRuntime && ['.agents', '.claude'].includes(target.provider)
-        && fs.existsSync(path.join(globalBundle, 'scripts/hook.mjs')))) continue;
+        && fs.existsSync(globalHook))) continue;
     const dest = path.join(cwd, target.destRel);
     const sharedDest = target.sharedDestRel ? path.join(cwd, target.sharedDestRel) : null;
 
@@ -414,7 +416,8 @@ function repairHookManifests(cwd) {
     const fresh = target.manifest();
     if (!projectBundle) {
       // Keep arbitrary home-directory characters out of shell syntax, without changing cwd.
-      const encoded = Buffer.from(pathToFileURL(path.join(globalBundle, 'scripts/hook.mjs')).href).toString('base64');
+      const hookUrl = pathToFileURL(fs.realpathSync(globalHook));
+      const encoded = Buffer.from(hookUrl.href).toString('base64');
       const command = `node -e "import(Buffer.from('${encoded}','base64').toString())"`;
       for (const entries of Object.values(fresh.hooks)) {
         for (const entry of entries) for (const hook of entry.hooks) hook.command = command;

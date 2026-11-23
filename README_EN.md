@@ -74,35 +74,21 @@ Because this example involves data export and permission boundaries, it uses two
 
 ## Quick Start
 
-For personal workflows shared across projects, install globally for Codex, Claude Code, Antigravity, or Pi. Requires Node.js 22+ and Git. Run from any directory; no repository clone is needed:
+### 1. Install globally
+
+Requires Node.js 22+ and Git. Run from any directory; no repository clone is needed. For Codex:
 
 ```bash
-# Choose your client; multiple clients can also be specified together
 npx --yes --allow-git=root github:hopkinson/spotter codex --global
-npx --yes --allow-git=root github:hopkinson/spotter claude-code --global
-npx --yes --allow-git=root github:hopkinson/spotter antigravity-cli --global
-npx --yes --allow-git=root github:hopkinson/spotter pi --global
-# Update all recorded clients
-npx --yes --allow-git=root github:hopkinson/spotter --global
 ```
 
-Codex, Antigravity, and Pi share one copy of the tools; Antigravity uses its native discovery manifest. Claude Code uses a separate copy. Pi reads user rules only from its own agent directory, so its managed rule section is written to `~/.pi/agent/AGENTS.md`. Adding clients preserves existing ones; replacing the client set requires `--global --replace-tools` with the selected clients. Global installation rejects unmanaged files and does not modify projects. Existing project installations require a separate, reviewed migration. See [installation details (Chinese)](INSTALL.md).
+For other clients, replace `codex` with `claude-code`, `antigravity-cli`, or `pi`. You can also specify multiple clients together.
 
-Requires Node.js 22+ and Git. Run from your project root:
+### 2. Start using Spotter
 
-```bash
-# Codex (restart and use $spot-plan)
-npx --yes --allow-git=root github:hopkinson/spotter codex
+Restart your client and open a new session in your project: use `$spot-plan` in Codex, `/spot-plan` in Claude Code or Antigravity, or `/skill:spot-plan` in Pi. Ask the assistant to confirm that shared rules and bundled helpers actually loaded.
 
-# Claude Code / Antigravity CLI (restart and use /spot-plan)
-npx --yes --allow-git=root github:hopkinson/spotter claude-code
-npx --yes --allow-git=root github:hopkinson/spotter antigravity-cli
-
-# Pi (restart and use /skill:spot-plan)
-npx --yes --allow-git=root github:hopkinson/spotter pi
-```
-
-Start a new session after installation, confirm entries such as `spot-plan` are visible, and ask the assistant to verify that shared rules and bundled helpers are actually loaded. Visible entries alone do not prove rules are loaded.
+Need a pinned version for a team project? See [project installation](INSTALL.md#手动安装与更新). For global setup and migration from existing project installs, see the [installation guide](INSTALL.md).
 
 ## Commands & Deliverables Quick Reference
 

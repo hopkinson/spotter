@@ -74,35 +74,21 @@ Spotter 为 AI 助手注入了三大核心防线，拒绝客套与黑盒：
 
 ## 快速开始
 
-个人跨项目共用可安装到全局（Codex / Claude Code / Antigravity / Pi）。需要 Node.js 22+ 和 Git；以下命令可从任意目录运行，无需克隆仓库。公共规则和工具统一更新，项目只保留业务要求。详见[全局安装与旧项目迁移](INSTALL.md)。
+### 1. 全局安装
+
+需要 Node.js 22+ 和 Git。任意目录运行，无需克隆仓库。以 Codex 为例：
 
 ```bash
-# 按使用的客户端选择一条；也可同时指定多个客户端
 npx --yes --allow-git=root github:hopkinson/spotter codex --global
-npx --yes --allow-git=root github:hopkinson/spotter claude-code --global
-npx --yes --allow-git=root github:hopkinson/spotter antigravity-cli --global
-npx --yes --allow-git=root github:hopkinson/spotter pi --global
-# 后续统一更新
-npx --yes --allow-git=root github:hopkinson/spotter --global
 ```
 
-Codex、Antigravity 与 Pi 共用一份工具文件（Antigravity 通过原生 `skills.json` 发现清单接入；Pi 仅从自己的 agent 目录读取用户规则，公共规则写入 `~/.pi/agent/AGENTS.md`），Claude Code 使用独立副本。再次运行可追加客户端；如需切换已安装的客户端集合，使用 `--global --replace-tools`。全局安装不会修改业务项目，也不自动接管未受管文件；详见[全局安装与旧项目迁移](INSTALL.md)。
+使用其他客户端时，将 `codex` 换成 `claude-code`、`antigravity-cli` 或 `pi`；也可同时指定多个客户端。
 
-在目标项目根目录按客户端运行（依赖 Node 22+ / Git）：
+### 2. 开始使用
 
-```bash
-# Codex（重启后使用 $spot-plan）
-npx --yes --allow-git=root github:hopkinson/spotter codex
+重启客户端，在项目中开新会话：Codex 使用 `$spot-plan`，Claude Code / Antigravity 使用 `/spot-plan`，Pi 使用 `/skill:spot-plan`。请助手确认公共规则和内部辅助文件已实际加载。
 
-# Claude Code / Antigravity CLI（重启后使用 /spot-plan）
-npx --yes --allow-git=root github:hopkinson/spotter claude-code
-npx --yes --allow-git=root github:hopkinson/spotter antigravity-cli
-
-# Pi（重启后使用 /skill:spot-plan）
-npx --yes --allow-git=root github:hopkinson/spotter pi
-```
-
-安装后开新会话，确认 `spot-plan` 等入口可见，并请助手核对公共规则和内部辅助文件是否实际加载。入口可见不代表规则已加载。
+团队需要固定项目版本？见[项目安装](INSTALL.md#手动安装与更新)。全局安装与旧项目迁移细节见[安装说明](INSTALL.md)。
 
 ## 场景与命令速查
 

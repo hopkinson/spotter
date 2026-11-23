@@ -9,7 +9,7 @@ import test from 'node:test';
 const root = fileURLToPath(new URL('..', import.meta.url));
 
 function fixture(t, checkout = false) {
-  const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'spotter-global-'));
+  const directory = fs.mkdtempSync(path.join(fs.realpathSync(os.tmpdir()), 'spotter-global-'));
   t.after(() => fs.rmSync(directory, { recursive: true, force: true }));
   const home = path.join(directory, 'user home');
   const project = path.join(directory, 'project');
@@ -222,18 +222,17 @@ test('global installation refuses a linked management directory', t => {
 test('globally installed frontend hooks run against the project without local bundles', t => {
   const { home, project, run } = fixture(t);
   ok(run(['--global', 'codex', 'claude-code']));
+  const homeAlias = path.join(path.dirname(home), 'home alias');
+  fs.symlinkSync(home, homeAlias, process.platform === 'win32' ? 'junction' : 'dir');
   const script = path.join(home, '.agents/bundled-skills/spot-impeccable/scripts/hook-admin.mjs');
-  const enabled = spawnSync(process.execPath, [script, 'on'], {
-    cwd: project, encoding: 'utf8', env: { ...process.env, HOME: home, USERPROFILE: home },
+  const enable = userHome => spawnSync(process.execPath, [script, 'on'], {
+    cwd: project, encoding: 'utf8', env: { ...process.env, HOME: userHome, USERPROFILE: userHome },
   });
-  ok(enabled);
-  const enableAgain = spawnSync(process.execPath, [script, 'on'], {
-    cwd: project, encoding: 'utf8', env: { ...process.env, HOME: home, USERPROFILE: home },
-  });
-  ok(enableAgain);
-  for (const manifest of ['.codex/hooks.json', '.claude/settings.local.json']) {
-    const file = path.join(project, manifest);
-    assert.ok(fs.existsSync(file), manifest);
+  ok(enable(homeAlias));
+  const manifests = ['.codex/hooks.json', '.claude/settings.local.json'].map(file => path.join(project, file));
+  const initial = manifests.map(read);
+  fs.renameSync(homeAlias, path.join(path.dirname(home), 'old home alias'));
+  for (const file of manifests) {
     const hooks = JSON.parse(read(file)).hooks;
     assert.equal(hooks.PostToolUse.length, 1);
     const command = hooks.PostToolUse[0].hooks[0].command;
@@ -244,6 +243,8 @@ test('globally installed frontend hooks run against the project without local bu
     });
     ok(executed);
   }
+  ok(enable(home));
+  assert.deepEqual(manifests.map(read), initial);
   assert.ok(!fs.existsSync(path.join(project, '.agents/bundled-skills')));
   assert.ok(!fs.existsSync(path.join(project, '.claude/bundled-skills')));
 });

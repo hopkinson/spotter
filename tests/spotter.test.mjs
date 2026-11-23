@@ -20,7 +20,7 @@ const bundledSkills = [
 ];
 
 function temp(t) {
-  const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'spotter-test-'));
+  const directory = fs.mkdtempSync(path.join(fs.realpathSync(os.tmpdir()), 'spotter-test-'));
   t.after(() => fs.rmSync(directory, { recursive: true, force: true }));
   return directory;
 }
@@ -316,7 +316,9 @@ test('installs project rules and a runnable logger from the npm package', { skip
   node(project, npmCli, 'exec', '--offline', '--yes', '--cache', path.join(directory, 'cache'), `--package=${archive}`, '--', 'spotter', 'codex');
 
   assert.match(read(path.join(project, 'AGENTS.md')), /<!-- spotter:begin -->/);
-  const installedLearn = path.join(project, '.agents/skills/spot-learn/scripts/learn.mjs');
+  const projectAlias = path.join(directory, 'project alias');
+  fs.symlinkSync(project, projectAlias, process.platform === 'win32' ? 'junction' : 'dir');
+  const installedLearn = path.join(projectAlias, '.agents/skills/spot-learn/scripts/learn.mjs');
   assert.match(node(project, installedLearn, '--help'), /spot-learn/);
 });
 

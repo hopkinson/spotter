@@ -2,6 +2,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 
 function resolveDefaultTarget(scope, cwd = process.cwd()) {
@@ -165,6 +166,8 @@ export function main(argv = process.argv.slice(2), cwd = process.cwd()) {
   }
 }
 
-if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1'))) {
+const entry = process.argv[1];
+if (entry && fs.existsSync(entry)
+    && fs.realpathSync(entry) === fs.realpathSync(fileURLToPath(import.meta.url))) {
   main();
 }
