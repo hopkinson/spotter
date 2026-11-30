@@ -24,8 +24,9 @@ Spotter injects three core guardrails into your AI coding assistant:
 
 ### Key Highlights
 
-- **End-to-End Closed Loop**: `/spot-plan` or `/spot-bug` → verified terminal execution → `/spot-review` graded gating → `/spot-release` multi-adapter delivery (GitHub Actions, native Git, or npm).
-- **Anti-Guessing Circuit Breaker (`/spot-bug`)**: Tests 2–3 falsifiable hypotheses, inserts temporary `[DEBUG-xxx]` probes after 2 failed attempts (cleaned up before diffing), suggests context reset after 3 failures, and renders before/after sketches when relevant.
+- **End-to-End Closed Loop**: `/spot-plan` or `/spot-bug` (with a **mandatory 6-dimension boundary checklist** and plain-label verification) → verified terminal execution → `/spot-review` graded gating → `/spot-release` multi-adapter delivery (GitHub Actions, native Git, or npm).
+- **Visual Before/After Sketches**: Flow and state changes render as `mermaid` diagrams (including error/intercept branches), while UI layouts use borderless wireframes with `[+]`/`[-]`/`[~]` change markers and state footers.
+- **Anti-Guessing Circuit Breaker (`/spot-bug`)**: Tests 2–3 falsifiable hypotheses, inserts temporary `[DEBUG-xxx]` probes after 2 failed attempts (cleaned up before diffing), suggests context reset after 3 failures, and back-scans callers and symmetric paths.
 - **Author-Scoped Weekly Reports (`/spot-weekly`)**: Filters Git commits by the current author to exclude collaborator noise and aggregates work into a pragmatic "Progress + Blockers + Next Week" draft.
 - **Local Bloat & Audit Threshold Hints**: Run `npm run hint` or `npm run hook:install` to flag changed files over 300 lines and un-audited branch growth (≥10 commits or +500 insertions) on `pre-commit`.
 
@@ -36,27 +37,39 @@ Spotter injects three core guardrails into your AI coding assistant:
    /spot-plan Add an "Export CSV" button to the order list using current filters
    ```
 
-2. **AI inspects read-only and presents before/after sketches & boundaries** (without touching code):
+2. **AI inspects read-only and presents borderless wireframes & 6-dimension boundaries** (without touching code):
    ```text
-   [Before]
-   +--------------------------------------------------------------------+
-   | Orders       [ Search ID... ]   [ Status: All ▼ ]    [ + New Order ] |
-   +--------------------------------------------------------------------+
-   | Order ID  Customer  Amount     Status     Actions                  |
-   | #10042    Acme      $1,200     Paid       View                     |
-   +--------------------------------------------------------------------+
+   ── Before ───────────────────────────────────
+   Orders    [ Search ID... ]  [ Status: All ▾ ]  [ + New Order ]
+   Order ID  Customer  Amount    Status    Actions
+   #10042    Acme      $1,200    Paid      View
 
-   [After] (Reuses active filters; adds server-side permission & tenant checks)
-   +--------------------------------------------------------------------+
-   | Orders       [ Search ID... ]   [ Status: All ▼ ] [Export] [+ New] |
-   +---------------------------------------------------▲----------------+
-                                                       └── Disabled / HTTP 403 if unauthorized
-   ----------------------------------------------------------------------
-   1st Approval (Scope): Verify sketch & edge cases (empty / cross-tenant) → Reply "confirm scope"
-   2nd Approval (Impl):  Review minimal core diff & regression matrix      → Reply "go ahead"
+   ── After (Proposed) ─────────────────────────
+   Orders    [ Search ID... ]  [ Status: All ▾ ]  [ + Export CSV ]  [ + New Order ]
+   Order ID  Customer  Amount    Status    Actions
+   #10042    Acme      $1,200    Paid      View
+   States: Disabled if unauthorized | Locked while exporting | Empty state shows "No data"
    ```
 
-3. **After approval**: AI applies changes, runs permission-aware regression tests with terminal `exit code 0` evidence, and recommends `/spot-review` for independent gating.
+   ```text
+   6-Dimension Boundary Check:
+   - Input & Data: Reuses active list filters; empty results show a notice instead of downloading an empty file
+   - State & Interaction: Disables button during export to prevent double-clicks; restores on failure
+   - Callers & Compat: Reuses query params without breaking list pagination
+   - Auth & Abuse: Enforces server-side export permission and tenant isolation (HTTP 403)
+   - External Deps: N/A (local DB query and CSV stream generation only)
+   - Scale & Resources: Caps max rows / streams response to avoid OOM on large exports
+   ```
+
+   After confirming scope (`confirm scope`), AI presents the minimal core diff and plain-label checks (`go ahead`):
+   ```text
+   - [Normal] Authorized user exports with active filters → Downloads CSV for current tenant only
+   - [Unauthorized] Missing export permission or cross-tenant request → Blocked with HTTP 403
+   - [Double-Click] Rapidly clicking Export while request is in flight → Triggers only 1 request
+   - [Empty List] Exporting with 0 matching orders → Shows "No data", skips file download
+   ```
+
+3. **After approval**: AI applies changes, runs the boundary-aware regression tests with terminal `exit code 0` evidence, and recommends `/spot-review` for independent gating.
 
 Because this example involves data export and permission boundaries, it uses two-step approval; local copy tweaks take the lightweight path directly, while standard features under `/spot-plan` use one-step approval. For full end-to-end walkthroughs of bug diagnosis, tracing, releases, and weekly reports, see the [Workflow Specification](docs/WORKFLOW_SPEC.md).
 
