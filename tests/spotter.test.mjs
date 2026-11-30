@@ -566,6 +566,37 @@ test('rules and review require test assertions to cover the change target', () =
   assert.match(review, /断言未覆盖改动目标[^\n]*不能消除关键验证缺口/);
 });
 
+test('plan and bug enforce 6-dimension boundary checklist and plain-label arrow verification', () => {
+  const dimensions = ['输入与数据', '状态与交互', '调用方与兼容', '权限与风控', '外部依赖与环境', '资源与规模'];
+  for (const file of ['skills/spot-plan/SKILL.md', 'skills/spot-bug/SKILL.md']) {
+    const content = read(path.join(root, file));
+    assert.match(content, /固定 6 维边界核对/);
+    assert.match(content, /禁止省略/);
+    assert.match(content, /不用表格/);
+    assert.match(content, /- \[直白标签\] 触发条件 → 预期结果/);
+    assert.match(content, /禁用晦涩术语/);
+    for (const dim of dimensions) {
+      assert.ok(content.includes(dim), `${file} missing boundary dimension: ${dim}`);
+    }
+  }
+  const bug = read(path.join(root, 'skills/spot-bug/SKILL.md'));
+  assert.match(bug, /边界反查/);
+  assert.match(bug, /原 Bug 复现/);
+});
+
+test('before-after sketch prefers mermaid for flows and borderless wireframes for UI', () => {
+  const sketch = read(path.join(root, 'bundled-skills/spot-before-after-sketch/SKILL.md'));
+  assert.match(sketch, /禁止把文字清单套 `├─` 当伪草图/);
+  assert.match(sketch, /mermaid/);
+  assert.match(sketch, /禁用右侧封闭竖线/);
+  assert.match(sketch, /\[\+\]/);
+  assert.match(sketch, /\[-\]/);
+  assert.match(sketch, /\[~\]/);
+  assert.match(sketch, /关键异常\/拦截分支/);
+  assert.match(sketch, /关键状态/);
+  assert.doesNotMatch(sketch, /[┐┘]/);
+});
+
 test('no legacy name references', () => {
   const legacy = new RegExp('(?<![a-z0-9])(' + 'ds' + 'h(?![a-z0-9])|' + 'clean' + 'rep(?![a-z0-9])|' + 're' + 'p-)', 'i');
   const matched = [];
