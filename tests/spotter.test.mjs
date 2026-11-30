@@ -566,14 +566,15 @@ test('rules and review require test assertions to cover the change target', () =
   assert.match(review, /断言未覆盖改动目标[^\n]*不能消除关键验证缺口/);
 });
 
-test('plan and bug enforce 6-dimension boundary checklist and plain-label arrow verification', () => {
+test('plan and bug enforce 6-dimension boundary self-check (hits only) and plain-language verification card', () => {
   const dimensions = ['输入与数据', '状态与交互', '调用方与兼容', '权限与风控', '外部依赖与环境', '资源与规模'];
   for (const file of ['skills/spot-plan/SKILL.md', 'skills/spot-bug/SKILL.md']) {
     const content = read(path.join(root, file));
-    assert.match(content, /固定 6 维边界核对/);
-    assert.match(content, /禁止省略/);
+    assert.match(content, /6 维边界门禁（内部全查、屏幕只列命中）/);
+    assert.match(content, /其余边界不涉及/);
     assert.match(content, /不用表格/);
-    assert.match(content, /- \[直白标签\] 触发条件 → 预期结果/);
+    assert.match(content, /怎么验/);
+    assert.match(content, /标签 ｜ 做什么 → 看到什么/);
     assert.match(content, /禁用晦涩术语/);
     for (const dim of dimensions) {
       assert.ok(content.includes(dim), `${file} missing boundary dimension: ${dim}`);
@@ -584,16 +585,18 @@ test('plan and bug enforce 6-dimension boundary checklist and plain-label arrow 
   assert.match(bug, /原 Bug 复现/);
 });
 
-test('before-after sketch prefers mermaid for flows and borderless wireframes for UI', () => {
+test('before-after sketch defaults to vertical text flows and borderless wireframes for UI', () => {
   const sketch = read(path.join(root, 'bundled-skills/spot-before-after-sketch/SKILL.md'));
-  assert.match(sketch, /禁止把文字清单套 `├─` 当伪草图/);
-  assert.match(sketch, /mermaid/);
+  assert.match(sketch, /禁止用平铺文字清单充当草图/);
+  assert.match(sketch, /默认用 `text` 纵向步骤流/);
+  assert.match(sketch, /不主动输出 `mermaid`/);
   assert.match(sketch, /禁用右侧封闭竖线/);
   assert.match(sketch, /\[\+\]/);
   assert.match(sketch, /\[-\]/);
   assert.match(sketch, /\[~\]/);
   assert.match(sketch, /关键异常\/拦截分支/);
   assert.match(sketch, /关键状态/);
+  assert.doesNotMatch(sketch, /```mermaid/);
   assert.doesNotMatch(sketch, /[┐┘]/);
 });
 
