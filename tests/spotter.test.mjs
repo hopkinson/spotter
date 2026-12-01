@@ -544,6 +544,7 @@ test('spot-hint detects file bloat and branch audit thresholds, and manages pre-
   assert.equal(auditCheck.status, 0);
   assert.match(auditCheck.stdout, /10 次提交/);
   assert.match(auditCheck.stdout, /spot-audit/);
+  assert.match(auditCheck.stdout, /spot-audit --ux/);
 
   // 4. Test env override (SPOT_LINE_THRESHOLD=400 suppresses warning for 350 lines)
   const envCheck = spawnSync(process.execPath, [hintScript, '--check'], {
@@ -553,6 +554,88 @@ test('spot-hint detects file bloat and branch audit thresholds, and manages pre-
   });
   assert.equal(envCheck.status, 0);
   assert.doesNotMatch(envCheck.stdout, /已膨胀至 350 行/);
+});
+
+test('spot-hint triggers 7-day periodic and weekly reminders only when commits exist', t => {
+  const directory = temp(t);
+  const project = path.join(directory, 'ux-hint-project');
+  fs.mkdirSync(project);
+  const git = (args, env = process.env) => spawnSync('git', args, { cwd: project, env, encoding: 'utf8', timeout: 30_000 });
+  assert.equal(git(['init', '-q']).status, 0);
+  assert.equal(git(['config', 'user.name', 'Spotter test']).status, 0);
+  assert.equal(git(['config', 'user.email', 'spotter@example.invalid']).status, 0);
+  assert.equal(git(['config', 'commit.gpgSign', 'false']).status, 0);
+
+  const hintScript = path.join(root, 'scripts/spot-hint.mjs');
+  const runHint = (extraEnv = {}) => spawnSync(process.execPath, [hintScript, '--check'], {
+    cwd: project,
+    env: { ...process.env, ...extraEnv },
+    encoding: 'utf8',
+  });
+
+  // Fixed local dates: Wednesday 2026-06-10 (non-weekly day) and Friday 2026-06-12 (weekly day)
+  const wednesday = '2026-06-10T12:00:00';
+  const friday = '2026-06-12T12:00:00';
+  const eightDaysBeforeWed = '2026-06-02T12:00:00';
+  const oneDayBeforeWed = '2026-06-09T12:00:00';
+
+  put(path.join(project, 'src/app.js'), 'export const app = 1;\n');
+  assert.equal(git(['add', 'src/app.js']).status, 0);
+  assert.equal(git(['commit', '-m', 'release baseline'], {
+    ...process.env,
+    GIT_AUTHOR_DATE: eightDaysBeforeWed,
+    GIT_COMMITTER_DATE: eightDaysBeforeWed,
+  }).status, 0);
+  assert.equal(git(['tag', 'v0.1.0']).status, 0);
+
+  // No commits since old tag -> silent (no false alarm)
+  const idleCheck = runHint({ SPOT_HINT_NOW: wednesday });
+  assert.equal(idleCheck.status, 0);
+  assert.doesNotMatch(idleCheck.stdout, /spot-audit/);
+  assert.doesNotMatch(idleCheck.stdout, /spot-weekly/);
+
+  // One new commit after 8-day-old tag -> triggers periodic reminder on Wednesday (no weekly)
+  put(path.join(project, 'src/page.js'), 'export const page = 2;\n');
+  assert.equal(git(['add', 'src/page.js']).status, 0);
+  assert.equal(git(['commit', '-m', 'add page'], {
+    ...process.env,
+    GIT_AUTHOR_DATE: oneDayBeforeWed,
+    GIT_COMMITTER_DATE: oneDayBeforeWed,
+  }).status, 0);
+
+  const periodicCheck = runHint({ SPOT_HINT_NOW: wednesday });
+  assert.equal(periodicCheck.status, 0);
+  assert.match(periodicCheck.stdout, /8 天/);
+  assert.match(periodicCheck.stdout, /spot-audit/);
+  assert.match(periodicCheck.stdout, /spot-audit --ux/);
+  assert.match(periodicCheck.stdout, /spot-refactor/);
+  assert.doesNotMatch(periodicCheck.stdout, /spot-weekly/);
+
+  // Friday with author commit in last 7 days -> also triggers weekly reminder
+  const weeklyCheck = runHint({ SPOT_HINT_NOW: friday });
+  assert.equal(weeklyCheck.status, 0);
+  assert.match(weeklyCheck.stdout, /spot-weekly/);
+
+  // Env override suppresses periodic reminder when threshold is higher
+  const suppressed = runHint({ SPOT_HINT_NOW: wednesday, SPOT_PERIODIC_DAYS: '30' });
+  assert.equal(suppressed.status, 0);
+  assert.doesNotMatch(suppressed.stdout, /spot-audit/);
+
+  // Skill and rule definitions stay aligned
+  const auditSkill = read(path.join(root, 'skills/spot-audit/SKILL.md'));
+  assert.match(auditSkill, /spot-audit --ux/);
+  assert.match(auditSkill, /实现过度设计/);
+  assert.match(auditSkill, /交互繁琐/);
+  assert.match(auditSkill, /文案啰嗦/);
+  assert.match(auditSkill, /页面体验差/);
+  assert.match(auditSkill, /Top 5/);
+
+  const rules = read(path.join(root, 'rules/AGENTS.md'));
+  assert.match(rules, /spot-audit --ux/);
+  assert.match(rules, /spot-refactor/);
+  assert.match(rules, /spot-weekly/);
+  assert.match(rules, /7 天/);
+  assert.match(rules, /择一推荐/);
 });
 
 test('rules and review require test assertions to cover the change target', () => {

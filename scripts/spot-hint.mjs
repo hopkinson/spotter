@@ -6,6 +6,7 @@ import path from 'node:path';
 const LINE_THRESHOLD = parseInt(process.env.SPOT_LINE_THRESHOLD || '300', 10);
 const COMMIT_THRESHOLD = parseInt(process.env.SPOT_COMMIT_THRESHOLD || '10', 10);
 const DIFF_ADDITION_THRESHOLD = parseInt(process.env.SPOT_DIFF_ADDITION_THRESHOLD || '500', 10);
+const PERIODIC_DAYS_THRESHOLD = Math.max(1, parseInt(process.env.SPOT_PERIODIC_DAYS || '7', 10) || 7);
 
 const IGNORE_PATTERNS = [
   /(?:^|[/\\])(?:node_modules|\.git|\.codegraph|dist|build|coverage|tmp|\.next|\.nuxt)[/\\]?/i,
@@ -71,25 +72,25 @@ function checkFileBloat(cwd, files) {
   return warnings;
 }
 
+function findBaseRef(cwd, branch = git(cwd, 'rev-parse', '--abbrev-ref', 'HEAD')) {
+  if (!branch || branch === 'HEAD') return null;
+
+  const upstream = git(cwd, 'rev-parse', '--verify', '--quiet', '@{u}');
+  if (upstream) return '@{u}';
+
+  for (const candidate of ['origin/main', 'main', 'origin/master', 'master']) {
+    if (candidate === branch || candidate === `origin/${branch}`) continue;
+    const mergeBase = git(cwd, 'merge-base', 'HEAD', candidate);
+    if (mergeBase) return mergeBase;
+  }
+  return null;
+}
+
 function checkAuditThreshold(cwd) {
   const branch = git(cwd, 'rev-parse', '--abbrev-ref', 'HEAD');
   if (!branch || branch === 'HEAD') return null;
 
-  // Try upstream first, then default base branch (main/master) if on a feature branch
-  let base = null;
-  const upstream = git(cwd, 'rev-parse', '--verify', '--quiet', '@{u}');
-  if (upstream) {
-    base = '@{u}';
-  } else {
-    for (const candidate of ['origin/main', 'main', 'origin/master', 'master']) {
-      if (candidate === branch || candidate === `origin/${branch}`) continue;
-      const mergeBase = git(cwd, 'merge-base', 'HEAD', candidate);
-      if (mergeBase) {
-        base = mergeBase;
-        break;
-      }
-    }
-  }
+  const base = findBaseRef(cwd, branch);
 
   let commitCount = 0;
   let insertions = 0;
@@ -114,13 +115,54 @@ function checkAuditThreshold(cwd) {
   return null;
 }
 
+function getNow() {
+  if (process.env.SPOT_HINT_NOW) {
+    const parsed = new Date(process.env.SPOT_HINT_NOW);
+    if (!Number.isNaN(parsed.getTime())) return parsed;
+  }
+  return new Date();
+}
+
+function checkPeriodicReview(cwd, now) {
+  const ref = git(cwd, 'describe', '--tags', '--abbrev=0') || findBaseRef(cwd);
+  if (!ref) return null;
+
+  const countStr = git(cwd, 'rev-list', '--count', `${ref}..HEAD`);
+  const commits = countStr ? parseInt(countStr, 10) : 0;
+  if (commits <= 0) return null;
+
+  const refTsStr = git(cwd, 'log', '-1', '--format=%ct', ref);
+  const refTs = refTsStr ? parseInt(refTsStr, 10) : 0;
+  if (!refTs) return null;
+
+  const days = Math.floor((now.getTime() / 1000 - refTs) / 86400);
+  if (days >= PERIODIC_DAYS_THRESHOLD) {
+    return { days, commits };
+  }
+  return null;
+}
+
+function checkWeeklyReminder(cwd, now) {
+  const day = now.getDay();
+  if (day !== 5 && day !== 1) return false;
+
+  const sinceIso = new Date(now.getTime() - PERIODIC_DAYS_THRESHOLD * 86400 * 1000).toISOString();
+  const author = git(cwd, 'config', 'user.email') || git(cwd, 'config', 'user.name');
+  const args = ['log', `--since=${sinceIso}`, '-n', '1', '--format=%H'];
+  if (author) args.push('--fixed-strings', `--author=${author}`);
+  return Boolean(git(cwd, ...args));
+}
+
 function runCheck(cwd = process.cwd()) {
   try {
+    const now = getNow();
     const changed = getChangedFiles(cwd);
     const bloated = checkFileBloat(cwd, changed);
     const audit = checkAuditThreshold(cwd);
+    const periodic = audit ? null : checkPeriodicReview(cwd, now);
+    const weekly = checkWeeklyReminder(cwd, now);
 
-    if (bloated.length === 0 && !audit) return;
+    if (bloated.length === 0 && !audit && !periodic && !weekly) return;
 
     const yellow = '\x1b[33m';
     const cyan = '\x1b[36m';
@@ -137,7 +179,15 @@ function runCheck(cwd = process.cwd()) {
         ? `${audit.commitCount} 次提交 / +${audit.insertions} 行`
         : `${audit.commitCount} 次提交`;
       console.log(`${yellow}🛡️  [Spotter 建议] 当前分支自基线已累积 ${details} 未审计。${reset}`);
-      console.log(`   ${cyan}↳ 推荐进入 AI 会话执行「spot-audit」排查安全漏洞与边界隐患。${reset}`);
+      console.log(`   ${cyan}↳ 推荐进入 AI 会话执行「spot-audit」（安全风险）、「spot-audit --ux」（体验与过度设计）或「spot-refactor」（代码体检）。${reset}`);
+    } else if (periodic) {
+      console.log(`${yellow}🧭 [Spotter 定期提醒] 距上次基线已过 ${periodic.days} 天（期间 ${periodic.commits} 次提交），建议做一次阶段回看。${reset}`);
+      console.log(`   ${cyan}↳ 可按需执行「spot-audit」（安全风险）、「spot-audit --ux」（体验与过度设计）或「spot-refactor」（代码体检与闲置清理）。${reset}`);
+    }
+
+    if (weekly) {
+      console.log(`${yellow}🗓️  [Spotter 定期提醒] 近 ${PERIODIC_DAYS_THRESHOLD} 天内有本人提交，记得整理周报。${reset}`);
+      console.log(`   ${cyan}↳ 可在 AI 会话执行「spot-weekly」生成本周进度周报草稿。${reset}`);
     }
     console.log('');
   } catch {}
