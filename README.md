@@ -29,6 +29,7 @@ Spotter 为 AI 助手注入了三大核心防线，拒绝客套与黑盒：
 - **Bug 诊断防盲猜熔断**：多假设排查防锚定，连续 2 次定位失败自动插入 `[DEBUG-xxx]` 临时探针（用完即删），连续 3 次未果建议清空上下文，并反向扫同类调用方与对称路径。
 - **个人视角 Git 周报**：`/spot-weekly` 自动按当前 Git 作者过滤提交，排除协作者噪音，聚合成「进展 + 卡点 + 计划」草稿，告别 commit 流水账。
 - **本地膨胀与审计阈值巡检**：支持 `npm run hint` 或 `npm run hook:install` 挂载 `pre-commit` 检查，感知单文件 >300 行膨胀与累计提交/改动量（≥10 提交或 +500 行）并提示重构或审计。
+- **体验评审与前端兜底**：`/spot-audit --ux` 专查过度设计、交互繁琐、文案啰嗦与页面体验；UI 改动在缺少浏览器走查条件时，自动附极简目标态 `text` 线框图供客户端目视确认，并在分批整改过审后持续推进剩余项。
 
 ### 典型交互：订单列表增加「导出 CSV」（高风险两次确认，`/spot-plan`）
 
@@ -85,7 +86,7 @@ npx --yes --allow-git=root github:hopkinson/spotter pi --global
 npx --yes --allow-git=root github:hopkinson/spotter --global
 ```
 
-Codex 与 Antigravity 共用一份工具文件（Antigravity 通过原生 `skills.json` 发现清单接入），Claude Code 使用独立副本。再次运行可追加客户端；如需切换已安装的客户端集合，使用 `--global --replace-tools`。全局安装不会修改业务项目，也不自动接管未受管文件；详见[全局安装与旧项目迁移](INSTALL.md)。
+Codex、Antigravity 与 Pi 共用一份工具文件（Antigravity 通过原生 `skills.json` 发现清单接入；Pi 仅从自己的 agent 目录读取用户规则，公共规则写入 `~/.pi/agent/AGENTS.md`），Claude Code 使用独立副本。再次运行可追加客户端；如需切换已安装的客户端集合，使用 `--global --replace-tools`。全局安装不会修改业务项目，也不自动接管未受管文件；详见[全局安装与旧项目迁移](INSTALL.md)。
 
 在目标项目根目录按客户端运行（依赖 Node 22+ / Git）：
 
@@ -116,7 +117,7 @@ npx --yes --allow-git=root github:hopkinson/spotter pi
 | 修一下登录超时 | [`/spot-bug`](skills/spot-bug/SKILL.md) | **复现调用链路** + 单点失败回归用例与修复 diff |
 | 理一下这个功能 | [`/spot-trace`](skills/spot-trace/SKILL.md) | **交互状态流图** + 精确代码符号清单（只读） |
 | 帮我看看改动 | [`/spot-review`](skills/spot-review/SKILL.md) | **`[Blocker]` / `[Nit]` 清单**，指出冗余及最小修复建议（只读） |
-| 阶段风险审计 | [`/spot-audit`](skills/spot-audit/SKILL.md) | **隐性漏洞与测试缺口排查**（只读） |
+| 阶段风险 / 体验审计 | [`/spot-audit`](skills/spot-audit/SKILL.md) | **隐性漏洞、测试缺口与 `--ux` 体验 Top 5 清单**，支持分批整改闭环（只读） |
 | 代码体检 / 闲置清理 | [`/spot-refactor`](skills/spot-refactor/SKILL.md) | **结构重构、目录归位与闲置清理清单** + 守护测试断言 |
 | 准备发布 / 部署 | [`/spot-release`](skills/spot-release/SKILL.md) | **预检凭证**，授权后按 GitHub Actions / 原生 Git / npm 发布并盯状态 |
 | 建个代码图谱 | [`/spot-graph`](skills/spot-graph/SKILL.md) | **增量知识图谱**，提交后自动刷新 |
@@ -150,7 +151,7 @@ npx --yes --allow-git=root github:hopkinson/spotter --remove
 
 ## 参与贡献
 
-欢迎提 Issue 和 PR。`npm test` 检查打包与安装脚本，可用 [工作流回放案例](tests/workflow-replay.md) 检查助手行为。
+欢迎提 Issue 和 PR。`npm test` 检查打包与安装脚本，可用 [工作流回放案例](tests/workflow-replay.md) 检查助手行为，仓库结构与修改约束见 [贡献指南](CONTRIBUTING.md)。
 
 Spotter 是助手加载的协作规则与工具，执行效果取决于助手是否加载并遵守它们。缺少测试、构建或浏览器条件时，应明确报告验证缺口，不能把未验证的结果说成通过。
 

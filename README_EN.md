@@ -29,6 +29,7 @@ Spotter injects three core guardrails into your AI coding assistant:
 - **Anti-Guessing Circuit Breaker (`/spot-bug`)**: Tests 2–3 falsifiable hypotheses, inserts temporary `[DEBUG-xxx]` probes after 2 failed attempts (cleaned up before diffing), suggests context reset after 3 failures, and back-scans callers and symmetric paths.
 - **Author-Scoped Weekly Reports (`/spot-weekly`)**: Filters Git commits by the current author to exclude collaborator noise and aggregates work into a pragmatic "Progress + Blockers + Next Week" draft.
 - **Local Bloat & Audit Threshold Hints**: Run `npm run hint` or `npm run hook:install` to flag changed files over 300 lines and un-audited branch growth (≥10 commits or +500 insertions) on `pre-commit`.
+- **UX Audit & Frontend Fallback**: `/spot-audit --ux` reviews over-engineering, interaction friction, verbose copy, and UI quality; when automated browser checks are unavailable, UI edits include a borderless `text` wireframe for manual verification while keeping remaining batch items active.
 
 ### Example: Adding "Export CSV" to Order List (High-Risk Two-Step Approval, `/spot-plan`)
 
@@ -69,7 +70,7 @@ Spotter injects three core guardrails into your AI coding assistant:
 
 3. **After approval**: AI applies changes, runs the boundary-aware regression tests with terminal `exit code 0` evidence, and recommends `/spot-review` for independent gating.
 
-Because this example involves data export and permission boundaries, it uses two-step approval; local copy tweaks take the lightweight path directly, while standard features under `/spot-plan` use one-step approval. For full end-to-end walkthroughs of bug diagnosis, tracing, releases, and weekly reports, see the [Workflow Specification](docs/WORKFLOW_SPEC.md).
+Because this example involves data export and permission boundaries, it uses two-step approval; local copy tweaks take the lightweight path directly, while standard features under `/spot-plan` use one-step approval. For full end-to-end walkthroughs of bug diagnosis, tracing, releases, and weekly reports, see the [Workflow Specification (Chinese)](docs/WORKFLOW_SPEC.md).
 
 ## Quick Start
 
@@ -85,7 +86,7 @@ npx --yes --allow-git=root github:hopkinson/spotter pi --global
 npx --yes --allow-git=root github:hopkinson/spotter --global
 ```
 
-Codex, Antigravity, and Pi share one copy of the tools; Antigravity uses its native discovery manifest. Claude Code uses a separate copy. Pi reads user rules only from its own agent directory, so its managed rule section is written to `~/.pi/agent/AGENTS.md`. Adding clients preserves existing ones; replacing the client set requires `--global --replace-tools` with the selected clients. Global installation rejects unmanaged files and does not modify projects. Existing project installations require a separate, reviewed migration. See [installation details](INSTALL.md).
+Codex, Antigravity, and Pi share one copy of the tools; Antigravity uses its native discovery manifest. Claude Code uses a separate copy. Pi reads user rules only from its own agent directory, so its managed rule section is written to `~/.pi/agent/AGENTS.md`. Adding clients preserves existing ones; replacing the client set requires `--global --replace-tools` with the selected clients. Global installation rejects unmanaged files and does not modify projects. Existing project installations require a separate, reviewed migration. See [installation details (Chinese)](INSTALL.md).
 
 Requires Node.js 22+ and Git. Run from your project root:
 
@@ -108,7 +109,7 @@ Start a new session after installation, confirm entries such as `spot-plan` are 
 > Note: In Codex, use the `$` prefix (e.g. `$spot-plan`). In Pi, use the `/skill:` prefix (e.g. `/skill:spot-plan`).
 
 > [!TIP]
-> **More Walkthroughs & Full State Machine**: The [Workflow Specification (WORKFLOW_SPEC.md)](docs/WORKFLOW_SPEC.md) includes **11 end-to-end command examples** (prompts, before/after sketches, and terminal deliverables), plus risk-tiered approval flows, the verification evidence ladder, and closeout rules.
+> **More Walkthroughs & Full State Machine**: The [Workflow Specification (WORKFLOW_SPEC.md, Chinese)](docs/WORKFLOW_SPEC.md) includes **11 end-to-end command examples** (prompts, before/after sketches, and terminal deliverables), plus risk-tiered approval flows, the verification evidence ladder, and closeout rules.
 
 | Everyday Scenario | Command | Core Deliverables (Verifiable Evidence) |
 | :--- | :--- | :--- |
@@ -116,7 +117,7 @@ Start a new session after installation, confirm entries such as `spot-plan` are 
 | Fix a bug | [`/spot-bug`](skills/spot-bug/SKILL.md) | **Reproduced call trace** + failing regression test & fix diff |
 | Explore a feature | [`/spot-trace`](skills/spot-trace/SKILL.md) | **Interaction state flow** + exact code inventory (read-only) |
 | Review diffs | [`/spot-review`](skills/spot-review/SKILL.md) | **`[Blocker]` / `[Nit]` checklist**, identifying redundancy and minimal fixes (read-only) |
-| Cumulative risk audit | [`/spot-audit`](skills/spot-audit/SKILL.md) | **Vulnerability & test gap audit** (read-only) |
+| Cumulative risk / UX audit | [`/spot-audit`](skills/spot-audit/SKILL.md) | **Vulnerability, test gap & `--ux` Top 5 UX list**, with batch follow-up (read-only) |
 | Code health / cleanup | [`/spot-refactor`](skills/spot-refactor/SKILL.md) | **Structure, progressive layout & dead-code lists** + guard test assertions |
 | Prepare release / deploy | [`/spot-release`](skills/spot-release/SKILL.md) | **Preflight checks**, release & monitor via GitHub Actions / Git / npm on approval |
 | Maintain code graph | [`/spot-graph`](skills/spot-graph/SKILL.md) | **Incremental code graph**, auto-refreshed on commit |
@@ -150,7 +151,7 @@ Removal only cleans up tools and marked rule sections owned by the corresponding
 
 ## Contributing
 
-Issues and pull requests are welcome. `npm test` checks packaging and the installer. Use [Workflow Replay Cases](tests/workflow-replay.md) to check behavior across scenarios.
+Issues and pull requests are welcome. `npm test` checks packaging and the installer. Use [Workflow Replay Cases](tests/workflow-replay.md) to check behavior across scenarios, and see [Contributing Guide](CONTRIBUTING.md) for repo layout and test constraints.
 
 Spotter provides collaboration rules and tools loaded by the assistant; results depend on the assistant loading and following them. When tests, builds, or browser access are unavailable, report the verification gap rather than claiming an unverified result passed.
 
