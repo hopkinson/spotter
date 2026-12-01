@@ -16,7 +16,7 @@ const IGNORE_PATTERNS = [
 
 function git(cwd, ...args) {
   try {
-    return execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
+    return execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).replace(/[\r\n]+$/, '');
   } catch {
     return null;
   }

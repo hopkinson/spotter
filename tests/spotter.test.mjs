@@ -500,6 +500,45 @@ test('learn add outputs readable card and list renders recent records', t => {
   assert.match(listOutput, /- 规则二：每次修复留测试/);
 });
 
+test('learn add preserves sections when headers share prefixes or repeat', t => {
+  const project = temp(t);
+  const target = path.join(project, 'rules.md');
+  put(target, [
+    '# 沉淀规则',
+    '',
+    '## 规则补充',
+    '',
+    '- 补充条目 A',
+    '',
+    '## 规则',
+    '',
+    '- 原有条目 1',
+    '',
+    '## 规则',
+    '',
+    '- 重复标题下的条目 2',
+    '',
+    '## 结尾分类',
+    '',
+    '- 结尾条目 3',
+    '',
+  ].join('\n'));
+
+  node(project, learnScript, '--target', target, 'add', '--rule', '新增条目 X', '--category', '规则');
+  const updated = read(target);
+  assert.match(updated, /## 规则\n\n- 原有条目 1\n- 新增条目 X\n\n## 规则\n\n- 重复标题下的条目 2\n\n## 结尾分类\n\n- 结尾条目 3/);
+  assert.match(updated, /## 规则补充\n\n- 补充条目 A/);
+});
+
+test('learn add does not treat substring of existing rule as duplicate', t => {
+  const project = temp(t);
+  const target = path.join(project, 'rules.md');
+  node(project, learnScript, '--target', target, 'add', '--rule', '禁止使用 any 类型');
+  const output = node(project, learnScript, '--target', target, 'add', '--rule', 'any');
+  assert.match(output, /\[spot-learn 已沉淀\]/);
+  assert.match(read(target), /- 禁止使用 any 类型\n- any\n/);
+});
+
 test('spot-hint detects file bloat and branch audit thresholds, and manages pre-commit hook', t => {
   const directory = temp(t);
   const project = path.join(directory, 'hint-project');
@@ -554,6 +593,28 @@ test('spot-hint detects file bloat and branch audit thresholds, and manages pre-
   });
   assert.equal(envCheck.status, 0);
   assert.doesNotMatch(envCheck.stdout, /已膨胀至 350 行/);
+});
+
+test('spot-hint preserves leading space in status porcelain fallback', t => {
+  const directory = temp(t);
+  const project = path.join(directory, 'hint-porcelain');
+  fs.mkdirSync(project);
+  const git = (...args) => spawnSync('git', args, { cwd: project, encoding: 'utf8', timeout: 30_000 });
+  assert.equal(git('init', '-q').status, 0);
+  assert.equal(git('config', 'user.name', 'Spotter test').status, 0);
+  assert.equal(git('config', 'user.email', 'spotter@example.invalid').status, 0);
+  assert.equal(git('config', 'commit.gpgSign', 'false').status, 0);
+
+  const tracked = path.join(project, 'alpha.js');
+  put(tracked, 'const a = 1;\n');
+  assert.equal(git('add', 'alpha.js').status, 0);
+  assert.equal(git('commit', '-m', 'add alpha').status, 0);
+  assert.equal(git('commit', '--allow-empty', '-m', 'empty head').status, 0);
+
+  put(tracked, Array(320).fill('const a = 1;').join('\n'));
+  const checkResult = probe(project, path.join(root, 'scripts/spot-hint.mjs'), '--check');
+  assert.equal(checkResult.status, 0);
+  assert.match(checkResult.stdout, /文件 "alpha\.js" 已膨胀至 320 行/);
 });
 
 test('spot-hint triggers 7-day periodic and weekly reminders only when commits exist', t => {

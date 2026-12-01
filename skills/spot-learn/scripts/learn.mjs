@@ -56,27 +56,30 @@ function handleAdd(args, cwd = process.cwd()) {
   // 去重判断
   const ruleLine = `- ${rule.replace(/^-+\s*/, '')}`;
   const rulePure = rule.replace(/^-+\s*/, '');
-  if (content.includes(rulePure)) {
+  const exists = content.split(/\r?\n/).some(line => line.trim() === ruleLine);
+  if (exists) {
     console.log(`[spot-learn 已存在] 规则已存在，跳过重复写入。\n- 规则：${rulePure}\n- 目标：${target}`);
     return;
   }
 
   let updatedContent = content;
   const categoryHeader = `## ${category}`;
+  const escapedCategory = categoryHeader.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const headerMatch = updatedContent.match(new RegExp(`^${escapedCategory}\\r?$`, 'm'));
 
   if (!updatedContent.trim()) {
     updatedContent = `# 沉淀规则\n\n${categoryHeader}\n\n${ruleLine}\n`;
-  } else if (updatedContent.includes(categoryHeader)) {
+  } else if (headerMatch) {
     // 插入到现有分类下方
-    const parts = updatedContent.split(categoryHeader);
-    const afterCategory = parts[1];
-    const nextHeaderIndex = afterCategory.search(/\n## /);
+    const bodyStart = headerMatch.index + headerMatch[0].length;
+    const afterCategory = updatedContent.slice(bodyStart);
+    const nextHeaderIndex = afterCategory.search(/\r?\n## /);
     if (nextHeaderIndex !== -1) {
       const section = afterCategory.slice(0, nextHeaderIndex).trimEnd();
       const rest = afterCategory.slice(nextHeaderIndex);
-      updatedContent = `${parts[0]}${categoryHeader}${section}\n${ruleLine}\n${rest}`;
+      updatedContent = `${updatedContent.slice(0, bodyStart)}${section}\n${ruleLine}\n${rest}`;
     } else {
-      updatedContent = `${parts[0]}${categoryHeader}${afterCategory.trimEnd()}\n${ruleLine}\n`;
+      updatedContent = `${updatedContent.slice(0, bodyStart)}${afterCategory.trimEnd()}\n${ruleLine}\n`;
     }
   } else {
     // 增加新的分类标题

@@ -112,7 +112,8 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     const result = await checkUpdates({ global: values.global, force: values.force,
       root: values.global ? os.homedir() : process.cwd() });
     if (values.force || ['update', 'unknown-baseline', 'history-changed', 'unverified', 'unavailable'].includes(result.status)) console.log(JSON.stringify(result));
-    if (result.status === 'busy' && Date.now() - fs.statSync(result.lock).mtimeMs > 30_000) {
+    const lockStat = result.status === 'busy' ? fs.statSync(result.lock, { throwIfNoEntry: false }) : null;
+    if (lockStat && Date.now() - lockStat.mtimeMs > 30_000) {
       console.log(JSON.stringify({ status: 'unavailable', reason: `检查锁尚未释放；确认检查进程已退出后移除 ${result.lock}` }));
     }
   } catch (error) {

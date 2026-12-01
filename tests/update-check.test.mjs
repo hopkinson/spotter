@@ -157,3 +157,19 @@ test('source revision requires a clean exact checkout or explicit pinned package
   assert.equal(sourceCommit(root), null);
   assert.throws(() => sourceCommit(root, head), /clean source checkout/);
 });
+
+test('update-check CLI handles fresh, stale, and disappearing lock files', t => {
+  const { root } = fixture(t, A, false);
+  const checkScript = path.resolve('skills/spot-update/scripts/check.mjs');
+  const lock = path.join(root, '.spotter/update-check.lock');
+  fs.writeFileSync(lock, '');
+
+  const fresh = execFileSync(process.execPath, [checkScript], { cwd: root, encoding: 'utf8' });
+  assert.equal(fresh.trim(), '');
+
+  const staleTime = new Date(Date.now() - 60_000);
+  fs.utimesSync(lock, staleTime, staleTime);
+  const stale = JSON.parse(execFileSync(process.execPath, [checkScript], { cwd: root, encoding: 'utf8' }));
+  assert.equal(stale.status, 'unavailable');
+  assert.match(stale.reason, /检查锁尚未释放/);
+});
