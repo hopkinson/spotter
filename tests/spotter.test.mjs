@@ -823,10 +823,13 @@ test('plan and bug enforce 6-dimension boundary self-check (hits only) and deleg
 test('closeout reports lead with per-point before/after sketches and a reproduce path', () => {
   const rules = read(path.join(root, 'rules/AGENTS.md'));
   assert.match(rules, /改动段逐点给实际对照/);
-  assert.match(rules, /每点补 1 行「你从哪能看到」的可点复现路径/);
+  assert.match(rules, /每点独立成块、块间空一行/);
+  assert.match(rules, /每点补 1 行「你从哪能看到」，写成/);
+  assert.match(rules, /\[文件名\]\(\/绝对路径#L24\)/);
+  assert.match(rules, /不写裸 `path:line` 或行内代码/);
   // A point must show the real before/after, not one sentence of prose.
   assert.match(rules, /禁止用一句话概括改动/);
-  assert.match(rules, /代码与行为改动贴改前、改后各 1~3 行/);
+  assert.match(rules, /代码与行为改动直接贴 ```diff 围栏/);
   assert.match(rules, /纯文案直接两行 `改前 → 改后`/);
   assert.match(rules, /验证段压成 1 行/);
   assert.match(rules, /轻量路径给 1 行 `改前 → 改后`/);
@@ -836,6 +839,12 @@ test('closeout reports lead with per-point before/after sketches and a reproduce
     assert.match(content, /按公共规则「证据展示」交付/);
     // The three-part format lives in rules only; skills must not restate it.
     assert.doesNotMatch(content, /逐点改前\/改后|不贴整份「文件:行」改动清单/);
+  }
+  // Findings and code inventories use the same clickable file link, never bare path:line.
+  for (const file of ['skills/spot-trace/SKILL.md', 'skills/spot-review/SKILL.md', 'skills/spot-audit/SKILL.md']) {
+    const content = read(path.join(root, file));
+    assert.match(content, /绝对路径#L行号/);
+    assert.doesNotMatch(content, /path:line|path\/to\//);
   }
   // The closeout stays one decision list; review delegates its shared branches to it.
   assert.match(rules, /标题独占一行/);
