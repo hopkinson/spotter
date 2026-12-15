@@ -761,30 +761,56 @@ test('spot-hint triggers 7-day periodic and weekly reminders only when commits e
   assert.match(rules, /择一推荐/);
 });
 
+test('refactor and audit advertise their modes in the description users see', () => {
+  const refactor = read(path.join(root, 'skills/spot-refactor/SKILL.md'));
+  assert.match(refactor, /description: .*用法：spot-refactor \[路径\] \[--structure\|--clean\|--optimize\]/);
+  // Every mode named in the description must have an oral trigger in the body.
+  assert.match(refactor, /口语「清死代码/);
+  assert.match(refactor, /口语「看结构/);
+  assert.match(refactor, /无命中维度不出小节、只按下一条合并提示/);
+  assert.match(refactor, /三个维度都无命中时不提示/);
+
+  const audit = read(path.join(root, 'skills/spot-audit/SKILL.md'));
+  assert.match(audit, /description: .*用法：spot-audit \[起点\] \[--full\] \[--ux\]/);
+  assert.match(audit, /报告末尾用一行交代本次范围与没跑的部分/);
+});
+
 test('rules and review require test assertions to cover the change target', () => {
   const rules = read(path.join(root, 'rules/AGENTS.md'));
   assert.match(rules, /断言直接覆盖本次改动目标/);
-  assert.match(rules, /断言未覆盖改动目标时按「关键验证缺口」处理/);
-  assert.match(rules, /凡以测试作为验证证据的改动均适用/);
+  assert.match(rules, /断言未覆盖改动目标或环境缺失无法独立复跑时按「关键验证缺口」处理/);
+  // The evidence ladder keeps one owner: the boundary check, not a second copy of the assertion rule.
+  assert.match(rules, /检查用例实际执行、没有被跳过/);
+  assert.doesNotMatch(rules, /绿灯代替验证/);
   const review = read(path.join(root, 'skills/spot-review/SKILL.md'));
   assert.match(review, /断言直接覆盖本次改动目标并能抓到失败/);
-  assert.match(review, /断言未覆盖本次改动目标时[^\n]*关键验证缺口/);
-  assert.match(review, /断言未覆盖改动目标[^\n]*不能消除关键验证缺口/);
+  // The gap definition lives in rules only; review points at it instead of restating.
+  assert.match(review, /「测试与证据阶梯」的「关键验证缺口」定义/);
+  assert.doesNotMatch(review, /环境缺失导致无法独立复跑/);
+  assert.match(review, /只输出发现/);
+  assert.match(review, /证据不足按「关键验证缺口」报告/);
+  assert.match(review, /无法补齐证据时列为关键验证缺口/);
+  assert.match(rules, /另用 1 行报告验证与关键验证缺口/);
+  assert.doesNotMatch(review, /验证证据遵循/);
+  assert.match(rules, /无阻断时交付审查结论与缺口/);
 });
 
-test('plan and bug enforce 6-dimension boundary self-check (hits only) and plain-language verification sketch', () => {
+test('plan and bug enforce 6-dimension boundary self-check (hits only) and delegate sketch rules to one owner', () => {
   const dimensions = ['输入与数据', '状态与交互', '调用方与兼容', '权限与风控', '外部依赖与环境', '资源与规模'];
+  const rules = read(path.join(root, 'rules/AGENTS.md'));
+  assert.match(rules, /草图规范/);
+  assert.match(rules, /不用右侧封闭竖线/);
+  assert.match(rules, /同一张图最多 3 个场景/);
+  assert.match(rules, /不用表格、标签行/);
+  assert.match(rules, /图外最多 2 行/);
+  assert.match(rules, /晦涩术语/);
   for (const file of ['skills/spot-plan/SKILL.md', 'skills/spot-bug/SKILL.md']) {
     const content = read(path.join(root, file));
     assert.match(content, /6 维边界门禁（内部全查、屏幕只列命中）/);
     assert.match(content, /其余边界不涉及/);
-    assert.match(content, /不用表格/);
     assert.match(content, /怎么验/);
     assert.match(content, /验收草图/);
-    assert.match(content, /图外 ≤2 行/);
-    assert.match(content, /不用标签行/);
-    assert.match(content, /同一张图最多 3 个场景/);
-    assert.match(content, /禁用晦涩术语/);
+    assert.match(content, /「草图规范」/);
     for (const dim of dimensions) {
       assert.ok(content.includes(dim), `${file} missing boundary dimension: ${dim}`);
     }
@@ -794,12 +820,22 @@ test('plan and bug enforce 6-dimension boundary self-check (hits only) and plain
   assert.match(bug, /原 Bug 复现/);
 });
 
-test('closeout reports lead with a core diff instead of a file:line list', () => {
+test('closeout reports lead with per-point before/after sketches and a reproduce path', () => {
   const rules = read(path.join(root, 'rules/AGENTS.md'));
-  assert.match(rules, /改动段优先贴 1 段能看出行为差异的核心代码/);
+  assert.match(rules, /改动段逐点给实际对照/);
+  assert.match(rules, /每点补 1 行「你从哪能看到」的可点复现路径/);
+  // A point must show the real before/after, not one sentence of prose.
+  assert.match(rules, /禁止用一句话概括改动/);
+  assert.match(rules, /代码与行为改动贴改前、改后各 1~3 行/);
+  assert.match(rules, /纯文案直接两行 `改前 → 改后`/);
   assert.match(rules, /验证段压成 1 行/);
+  assert.match(rules, /轻量路径给 1 行 `改前 → 改后`/);
+  assert.match(rules, /改前\/改后 `text` 线框（缺改前时用现状截图或线框代替）/);
   for (const file of ['skills/spot-plan/SKILL.md', 'skills/spot-bug/SKILL.md']) {
-    assert.match(read(path.join(root, file)), /不贴整份「文件:行」改动清单/);
+    const content = read(path.join(root, file));
+    assert.match(content, /按公共规则「证据展示」交付/);
+    // The three-part format lives in rules only; skills must not restate it.
+    assert.doesNotMatch(content, /逐点改前\/改后|不贴整份「文件:行」改动清单/);
   }
   // The closeout stays one decision list; review delegates its shared branches to it.
   assert.match(rules, /标题独占一行/);
@@ -807,24 +843,113 @@ test('closeout reports lead with a core diff instead of a file:line list', () =>
   assert.match(rules, /在客户端目视确认上述位置后即可收工/);
   assert.match(rules, /不写「即可收工」/);
   assert.match(read(path.join(root, 'skills/spot-review/SKILL.md')), /按公共规则「统一收尾」决定首选动作/);
+  assert.match(read(path.join(root, 'skills/spot-review/SKILL.md')), /逐点交改前\/改后与复现入口/);
 });
 
-test('rules carry no automatic update check', () => {
-  assert.doesNotMatch(read(path.join(root, 'rules/AGENTS.md')), /自动检查更新|spot-update\/scripts/);
-  assert.ok(!fs.existsSync(path.join(root, 'skills/spot-update/scripts')));
+test('numbered routes keep their numbering and progress across steps', () => {
+  const rules = read(path.join(root, 'rules/AGENTS.md'));
+  assert.match(rules, /清单推进/);
+  assert.match(rules, /第 X\/N 项：名称/);
+  assert.match(rules, /不改号/);
+  assert.match(rules, /单位与编号沿用报告原文/);
+  // Continuing the list must queue behind the review gate, not ahead of it.
+  assert.match(rules, /位置在 `\/spot-review`（或「修复 Nit」）之后/);
+  // The queue rule has one owner; the entry skills must only reference it.
+  const trace = read(path.join(root, 'skills/spot-trace/SKILL.md'));
+  assert.match(trace, /按公共规则「清单推进」/);
+  assert.match(trace, /固定编号/);
+  assert.doesNotMatch(trace, /全部通过后，若路线中仍有未实施的后续步骤/);
+  for (const file of ['skills/spot-audit/SKILL.md', 'skills/spot-refactor/SKILL.md']) {
+    const content = read(path.join(root, file));
+    assert.match(content, /按公共规则「清单推进」/);
+    // Restating the remainder logic here would drift from rules again.
+    assert.doesNotMatch(content, /简列剩余编号|列出剩余编号/);
+  }
 });
 
-test('global rules render the absolute helper path or fail loudly', async () => {
+test('rules require the automatic update check at the top of a closeout', () => {
+  const rules = read(path.join(root, 'rules/AGENTS.md'));
+  assert.match(rules, /自动更新检查.*spot-update\/scripts\/check\.mjs/);
+  assert.match(rules, /正文最顶部独占一块「⬆️ 有新版本可用」/);
+  // Update notices stop competing for the single maintenance-reminder slot.
+  assert.match(rules, /审计（含体验评审）、重构、周报共用该名额/);
+  assert.ok(fs.statSync(path.join(root, 'skills/spot-update/scripts/check.mjs')).isFile());
+});
+
+test('update check stays silent unless upstream moved, and throttles to once a day', async t => {
+  const { checkUpdates } = await import(pathToFileURL(path.join(root, 'skills/spot-update/scripts/check.mjs')).href);
+  const home = temp(t);
+  const installed = 'a'.repeat(40);
+  const upstream = 'b'.repeat(40);
+  let calls = 0;
+  const head = () => { calls += 1; return upstream; };
+  const project = temp(t);
+  put(path.join(project, '.spotter-install.json'), JSON.stringify({ tools: ['codex'], hashes: {}, sourceCommit: installed }));
+
+  const found = checkUpdates({ root: project, home, head });
+  assert.equal(found.upstream, upstream);
+  assert.match(found.command, new RegExp(`spotter#${upstream} --source-commit ${upstream}$`));
+  assert.doesNotMatch(found.command, /--global/);
+
+  // Same install, same day: cached, so no second upstream lookup.
+  assert.equal(checkUpdates({ root: project, home, head }), null);
+  assert.equal(calls, 1);
+  // Next day the same candidate is reported again.
+  assert.equal(checkUpdates({ root: project, home, head, now: Date.now() + 25 * 3600_000 }).upstream, upstream);
+
+  // No installation and a local dev copy never go online.
+  assert.equal(checkUpdates({ root: temp(t), home, head }), null);
+  const dev = temp(t);
+  put(path.join(dev, '.spotter-install.json'), JSON.stringify({ tools: ['codex'], hashes: {} }));
+  assert.equal(checkUpdates({ root: dev, home, head }), null);
+  assert.equal(calls, 2);
+
+  // Offline failures are throttled too, so every closeout does not retry.
+  const offlineProject = temp(t);
+  put(path.join(offlineProject, '.spotter-install.json'), JSON.stringify({ tools: ['codex'], hashes: {}, sourceCommit: installed }));
+  let offline = 0;
+  const quiet = () => { offline += 1; return null; };
+  assert.equal(checkUpdates({ root: offlineProject, home, head: quiet }), null);
+  assert.equal(checkUpdates({ root: offlineProject, home, head: quiet }), null);
+  assert.equal(offline, 1);
+
+  // Up to date: reported as nothing, including when the state file is corrupt.
+  const current = temp(t);
+  put(path.join(current, '.spotter-install.json'), JSON.stringify({ tools: ['codex'], hashes: {}, sourceCommit: installed }));
+  put(path.join(current, '.spotter/update-check.json'), '{not json');
+  assert.equal(checkUpdates({ root: current, home, head: () => installed }), null);
+
+  // Both scopes installed: the project copy is the effective one, with no --global.
+  const bothHome = temp(t);
+  put(path.join(bothHome, '.spotter/global-install.json'), JSON.stringify({ tools: ['codex'], hashes: {}, sourceCommit: 'c'.repeat(40) }));
+  const bothProject = temp(t);
+  put(path.join(bothProject, '.spotter-install.json'), JSON.stringify({ tools: ['codex'], hashes: {}, sourceCommit: installed }));
+  const both = checkUpdates({ root: bothProject, home: bothHome, head: () => upstream });
+  assert.equal(both.installed, installed);
+  assert.doesNotMatch(both.command, /--global/);
+
+  // No project install: fall back to the global receipt and its --global command.
+  const globalHome = temp(t);
+  put(path.join(globalHome, '.spotter/global-install.json'), JSON.stringify({ tools: ['codex'], hashes: {}, sourceCommit: installed }));
+  assert.match(checkUpdates({ root: temp(t), home: globalHome, head }).command, /--global --source-commit/);
+});
+
+test('global rules render absolute helper and update-check paths or fail loudly', async () => {
   const { renderRules, createInstallLayout } = await import(pathToFileURL(path.join(root, 'scripts/install-layout.mjs')).href);
   const layout = createInstallLayout({ root: '/tmp/spotter-home', global: true });
   const target = layout.targets.get('antigravity-cli');
   const latin = text => Buffer.from(text, 'utf8').toString('latin1');
   const rules = read(path.join(root, 'rules/AGENTS.md'));
-  assert.match(renderRules(latin(rules), layout, target), /\/tmp\/spotter-home\/\.agents\/bundled-skills\/<name>\/SKILL\.md/);
+  const rendered = renderRules(latin(rules), layout, target);
+  assert.match(rendered, /\/tmp\/spotter-home\/\.agents\/bundled-skills\/<name>\/SKILL\.md/);
+  // The update check must be runnable from any business project, so it needs an absolute path.
+  assert.match(rendered, /`\/tmp\/spotter-home\/\.agents\/skills\/spot-update\/scripts\/check\.mjs`/);
   const reworded = rules.replace(/^- 内部辅助.*$/m, '- 内部辅助技能默认从随包的 `bundled-skills/<name>/SKILL.md`。');
   assert.match(renderRules(latin(reworded), layout, target), /\/tmp\/spotter-home\/\.agents\/bundled-skills\/<name>\/SKILL\.md/);
   const stripped = rules.replace(/^- 内部辅助.*$/m, '');
   assert.throws(() => renderRules(latin(stripped), layout, target), /Cannot render helper path/);
+  const withoutCheck = rules.replace(/`skills\/spot-update\/scripts\/check\.mjs`/, '随包脚本');
+  assert.throws(() => renderRules(latin(withoutCheck), layout, target), /Cannot render update check path/);
 });
 
 test('before-after sketch defaults to vertical text flows and borderless wireframes for UI', () => {

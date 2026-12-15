@@ -56,7 +56,9 @@ npx --yes --allow-git=root github:hopkinson/spotter --global --recover
 
 ### 检查工具自身更新
 
-没有自动检查和后台任务，也不写检查状态文件；助手只在你明确要求「检查更新」时核对一次。它读取安装记录里的 `sourceCommit`，用 `git ls-remote https://github.com/hopkinson/spotter HEAD` 取上游提交后对比。从本地检出或工作区有未提交改动时安装的副本没有 `sourceCommit`，按本地开发版说明，不拿远端 HEAD 冒充当已安装版本。
+每次会话收尾会自动核对一次：读取安装记录里的 `sourceCommit`，用 `git ls-remote https://github.com/hopkinson/spotter HEAD` 取上游提交后对比，24 小时内不重复联网，所以同一版本每天最多提示一次。有新版时在回复顶部单独提示更新命令，断网、本地开发版或上游无变化时不出声，也不自动安装。节流状态写在安装范围旁的 `.spotter/update-check.json`，删掉它不影响任何已安装文件；它是本地缓存，项目里可加进 `.gitignore`。你说「检查更新」时助手会立即再核对一次。
+
+从本地检出或工作区有未提交改动时安装的副本没有 `sourceCommit`，按本地开发版说明，不拿远端 HEAD 冒充当已安装版本。
 
 确认升级后按原范围重装。远程安装固定提交时（两处 `<SHA>` 用同一个完整提交号）：
 
