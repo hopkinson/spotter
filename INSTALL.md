@@ -2,6 +2,8 @@
 
 需要 Node.js 22+ 和 Git。全局模式可从任意目录运行；项目模式从目标项目根目录运行。
 
+装好后每个安装范围占约 39MB（打包后约 29.7MB），其中约 35MB 是官网技能 `spot-design-taste-frontend` 的图片与场景素材；只在建 Landing Page、公司站或产品站时用到，其余命令不受影响。全局与项目各装一份，互不共享。
+
 ## 全局安装（Codex / Claude Code / Antigravity）
 
 无需克隆仓库，从任意目录按使用的客户端选择一条：
@@ -33,7 +35,7 @@ Codex、Antigravity 和 Pi 共用一份工具文件，Claude Code 使用独立�
 npx --yes --allow-git=root github:hopkinson/spotter codex antigravity-cli --global --replace-tools
 ```
 
-替换会在同一事务中移除未选客户端的受管副本和规则段、更新发现清单及安装记录。保留个人规则正文、其他工具和用户已有的目录链接；被修改过的受管文件会拦截整次切换。共享文件只在最后一个使用它的客户端被移除时清理。`--replace-tools` 仅用于全局模式，必须指定至少一个客户端，不能与 `--remove` 或 `--recover` 合用。
+替换会在同一事务中移除未选客户端的受管副本和规则段、更新发现清单及安装记录。保留个人规则正文、其他工具和用户已有的目录链接；被修改过的受管文件会拦截整次切换。共享文件只在最后一个使用它的客户端被移除时清理。`--replace-tools` 项目模式同样可用（在目标项目根目录省略 `--global`）；两种模式都必须指定至少一个客户端，不能与 `--remove` 或 `--recover` 合用。
 
 全局安装器不会修改业务项目、自动启用 hook 或创建快捷方式。新会话中检查两端入口是否可见，并确认公共规则和辅助文件实际被加载。辅助脚本从实际安装位置调用，工作目录始终保持在业务项目根目录。前端 hook 与显式固定的快捷方式仍按项目启用；全局工具会让它们引用本机全局辅助文件。此类机器路径不应提交为团队配置。
 
@@ -73,6 +75,7 @@ npx --yes --allow-git=root github:hopkinson/spotter codex
 - 可改用 `claude-code`、`antigravity-cli`、`pi`，也可同时指定多个工具。已有 Spotter checkout 时，可从目标项目运行 `node ../spotter/scripts/install.mjs codex`，按实际路径调整命令。
 - 脚本从同一个 checkout 安装主入口、内部辅助文件和协作规则。Codex、Antigravity CLI 与 Pi 共用 `.agents/` 和 `AGENTS.md`，Claude Code 使用 `.claude/` 和 `CLAUDE.md`。Pi 共用入口和辅助文件，但公共规则写入 `~/.pi/agent/AGENTS.md`（项目安装仍为项目根的 `AGENTS.md`）。保留项目规则正文和 `.spotter-install.json`，后者记录安装归属和版本内容校验值。
 - 更新已安装的工具时，运行 `npx --yes --allow-git=root github:hopkinson/spotter`。在仓库名后加 `#` 和 Git 标签或提交号可指定版本。再次指定工具可追加安装。
+- 项目内切换客户端组合时运行 `npx --yes --allow-git=root github:hopkinson/spotter --replace-tools claude-code`：同一事务删除未选客户端的受管副本（含约 35MB 官网素材），保留个人规则正文和用户自建目录；被本地改过的受管文件会拦截整次切换。
 
 ## 冲突与移除
 

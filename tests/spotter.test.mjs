@@ -12,7 +12,6 @@ const root = fileURLToPath(new URL('..', import.meta.url));
 const installer = path.join(root, 'scripts/install.mjs');
 const learnScript = path.join(root, 'skills/spot-learn/scripts/learn.mjs');
 const impeccable = path.join(root, 'bundled-skills/spot-impeccable/scripts');
-const preview = path.join(root, 'bundled-skills/spot-design-taste-frontend/scripts/lib/preview.mjs');
 const bundledSkills = [
   'spot-before-after-sketch', 'spot-ponytail', 'spot-ponytail-review', 'spot-diagnosing-bugs',
   'spot-communicating-concisely', 'spot-grilling', 'spot-verification-before-completion',
@@ -279,6 +278,42 @@ test('installation rejects unmanaged rules before writing', t => {
   assert.deepEqual(fs.readdirSync(project), ['AGENTS.md']);
 });
 
+test('project installation replaces the client set and keeps personal files', t => {
+  const directory = temp(t);
+  const source = path.join(directory, 'source');
+  const project = path.join(directory, 'project');
+  fs.mkdirSync(project);
+  for (const name of ['skills', 'bundled-skills', 'rules', 'scripts']) {
+    fs.cpSync(path.join(root, name), path.join(source, name), { recursive: true });
+  }
+  const script = path.join(source, 'scripts/install.mjs');
+  const agents = path.join(project, 'AGENTS.md');
+  const localSkill = path.join(project, '.agents/skills/local-skill/SKILL.md');
+  const receipt = path.join(project, '.spotter-install.json');
+  put(agents, '# Project rules\n');
+  put(localSkill, 'Project skill\n');
+
+  node(project, script, 'codex', 'pi');
+  node(project, script, '--replace-tools', 'claude-code');
+
+  assert.deepEqual(JSON.parse(read(receipt)).tools, ['claude-code']);
+  assert.ok(!fs.existsSync(path.join(project, '.agents/bundled-skills')));
+  assert.ok(!entries(path.join(project, '.agents/skills')).some(name => name.startsWith('spot-')));
+  assert.ok(fs.existsSync(path.join(project, '.claude/skills/spot-plan/SKILL.md')));
+  assert.ok(fs.existsSync(path.join(project, '.claude/bundled-skills/spot-impeccable/SKILL.md')));
+  assert.match(read(path.join(project, 'CLAUDE.md')), /<!-- spotter:begin -->/);
+  assert.match(read(path.join(project, 'CLAUDE.md')), /统一收尾/);
+  assert.equal(read(agents), '# Project rules\n');
+  assert.equal(read(localSkill), 'Project skill\n');
+
+  node(project, script, '--remove');
+  assert.ok(!fs.existsSync(receipt));
+  assert.ok(!fs.existsSync(path.join(project, '.claude/bundled-skills')));
+  assert.ok(!entries(path.join(project, '.claude/skills')).some(name => name.startsWith('spot-')));
+  assert.equal(read(agents), '# Project rules\n');
+  assert.equal(read(localSkill), 'Project skill\n');
+});
+
 test('updates files managed by the released Python installer', t => {
   const project = temp(t);
   const rules = path.join(project, 'AGENTS.md');
@@ -429,30 +464,17 @@ test('git ignore treats shell syntax as a literal filename', t => {
   assert.ok(!fs.existsSync(path.join(project, 'audit-marker')));
 });
 
-test('preview only serves public files and survives a missing index', t => {
-  const base = temp(t);
-  const publicRoot = path.join(base, 'public');
-  const outside = path.join(base, 'outside');
-  put(path.join(publicRoot, 'index.html'), '<h1>Preview</h1>');
-  fs.mkdirSync(path.join(publicRoot, 'empty'));
-  put(path.join(publicRoot, '.env'), 'fake secret');
-  put(path.join(outside, 'file.txt'), 'private');
-  fs.symlinkSync(outside, path.join(publicRoot, 'linked'), process.platform === 'win32' ? 'junction' : 'dir');
-  const program = `
-    import assert from 'node:assert/strict';
-    const { preview } = await import(process.argv[1]);
-    const { url, server } = await preview('index.html');
-    try {
-      for (const [path, status] of [['/empty/', 404], ['/.env', 403], ['/linked/file.txt', 403], ['/index.html', 200]]) {
-        const response = await fetch(new URL(path, url));
-        assert.equal(response.status, status, path);
-        if (status === 200) assert.equal(await response.text(), '<h1>Preview</h1>');
-      }
-    } finally {
-      server.close();
-    }
-  `;
-  node(publicRoot, '--input-type=module', '-e', program, pathToFileURL(preview).href);
+test('bundled taste skill gate reports off and stays within size budget', t => {
+  const directory = temp(t);
+  const skill = path.join(root, 'bundled-skills/spot-design-taste-frontend');
+  const out = node(directory, path.join(skill, 'scripts/gate.mjs'));
+  assert.match(out, /GATE: OFF/);
+  let bytes = 0;
+  for (const entry of fs.readdirSync(skill, { recursive: true })) {
+    const file = path.join(skill, entry);
+    if (fs.statSync(file).isFile()) bytes += fs.statSync(file).size;
+  }
+  assert.ok(bytes < 45 * 1024 * 1024, `${bytes} bytes`);
 });
 
 test('learn add writes formatted rule and deduplicates', t => {
@@ -573,6 +595,8 @@ test('spot-hint detects file bloat and branch audit thresholds, and manages pre-
   assert.equal(checkResult.status, 0);
   assert.match(checkResult.stdout, /已膨胀至 350 行/);
   assert.match(checkResult.stdout, /spot-refactor/);
+  // Non-TTY stdout carries no ANSI escapes.
+  assert.doesNotMatch(checkResult.stdout, /\x1b\[/);
 
   // 3. Test commit threshold (>= 10 commits triggers audit hint)
   git('commit', '-m', 'commit 1');
@@ -584,6 +608,9 @@ test('spot-hint detects file bloat and branch audit thresholds, and manages pre-
   const auditCheck = probe(project, hintScript, '--check');
   assert.equal(auditCheck.status, 0);
   assert.match(auditCheck.stdout, /10 次提交/);
+  // No upstream in this fixture: report the branch total, never claim a baseline.
+  assert.match(auditCheck.stdout, /当前分支全仓共 10 次提交，未找到可比基线/);
+  assert.doesNotMatch(auditCheck.stdout, /自基线已累积/);
   assert.match(auditCheck.stdout, /spot-audit/);
   assert.match(auditCheck.stdout, /spot-audit --ux/);
 
@@ -595,6 +622,37 @@ test('spot-hint detects file bloat and branch audit thresholds, and manages pre-
   });
   assert.equal(envCheck.status, 0);
   assert.doesNotMatch(envCheck.stdout, /已膨胀至 350 行/);
+
+  // 5. Bundled upstream copies never trigger refactor advice.
+  const bundled = path.join(project, 'bundled-skills/demo/scripts/live-browser.js');
+  put(bundled, Array(350).fill('// upstream line').join('\n'));
+  git('add', 'bundled-skills/demo/scripts/live-browser.js');
+  const bundledCheck = probe(project, hintScript, '--check');
+  assert.equal(bundledCheck.status, 0);
+  assert.doesNotMatch(bundledCheck.stdout, /已膨胀/);
+  assert.doesNotMatch(bundledCheck.stdout, /live-browser/);
+
+  // 6. Bloat reminders stay aggregated: at most three entries plus a remainder count.
+  for (const name of ['a', 'b', 'c', 'd']) {
+    put(path.join(project, `src/${name}.js`), Array(350).fill('// line').join('\n'));
+    git('add', `src/${name}.js`);
+  }
+  const cappedCheck = probe(project, hintScript, '--check');
+  assert.equal(cappedCheck.status, 0);
+  assert.equal(cappedCheck.stdout.match(/已膨胀至/g).length, 3);
+  assert.match(cappedCheck.stdout, /另有 1 个文件超过 300 行/);
+
+  // 7. With a reachable baseline the count is relative to it, not the whole repo.
+  git('update-ref', 'refs/remotes/origin/main', git('rev-parse', 'HEAD~5').stdout.trim());
+  git('branch', `--set-upstream-to=origin/main`, git('rev-parse', '--abbrev-ref', 'HEAD').stdout.trim());
+  const baselineCheck = spawnSync(process.execPath, [hintScript, '--check'], {
+    cwd: project,
+    env: { ...process.env, SPOT_COMMIT_THRESHOLD: '5' },
+    encoding: 'utf8',
+  });
+  assert.equal(baselineCheck.status, 0);
+  assert.match(baselineCheck.stdout, /当前分支自基线已累积 5 次提交/);
+  assert.doesNotMatch(baselineCheck.stdout, /全仓共/);
 });
 
 test('spot-hint preserves leading space in status porcelain fallback', t => {
@@ -692,6 +750,8 @@ test('spot-hint triggers 7-day periodic and weekly reminders only when commits e
   assert.match(auditSkill, /文案啰嗦/);
   assert.match(auditSkill, /页面体验差/);
   assert.match(auditSkill, /Top 5/);
+  assert.match(auditSkill, /默认审计工作区未提交改动/);
+  assert.match(auditSkill, /工作区干净/);
 
   const rules = read(path.join(root, 'rules/AGENTS.md'));
   assert.match(rules, /spot-audit --ux/);
@@ -712,7 +772,7 @@ test('rules and review require test assertions to cover the change target', () =
   assert.match(review, /断言未覆盖改动目标[^\n]*不能消除关键验证缺口/);
 });
 
-test('plan and bug enforce 6-dimension boundary self-check (hits only) and plain-language verification card', () => {
+test('plan and bug enforce 6-dimension boundary self-check (hits only) and plain-language verification sketch', () => {
   const dimensions = ['输入与数据', '状态与交互', '调用方与兼容', '权限与风控', '外部依赖与环境', '资源与规模'];
   for (const file of ['skills/spot-plan/SKILL.md', 'skills/spot-bug/SKILL.md']) {
     const content = read(path.join(root, file));
@@ -720,7 +780,10 @@ test('plan and bug enforce 6-dimension boundary self-check (hits only) and plain
     assert.match(content, /其余边界不涉及/);
     assert.match(content, /不用表格/);
     assert.match(content, /怎么验/);
-    assert.match(content, /标签 ｜ 做什么 → 看到什么/);
+    assert.match(content, /验收草图/);
+    assert.match(content, /图外 ≤2 行/);
+    assert.match(content, /不用标签行/);
+    assert.match(content, /同一张图最多 3 个场景/);
     assert.match(content, /禁用晦涩术语/);
     for (const dim of dimensions) {
       assert.ok(content.includes(dim), `${file} missing boundary dimension: ${dim}`);
@@ -738,6 +801,12 @@ test('closeout reports lead with a core diff instead of a file:line list', () =>
   for (const file of ['skills/spot-plan/SKILL.md', 'skills/spot-bug/SKILL.md']) {
     assert.match(read(path.join(root, file)), /不贴整份「文件:行」改动清单/);
   }
+  // The closeout stays one decision list; review delegates its shared branches to it.
+  assert.match(rules, /标题独占一行/);
+  // Pure-UI tasks keep both closeout shapes: remaining items vs none.
+  assert.match(rules, /在客户端目视确认上述位置后即可收工/);
+  assert.match(rules, /不写「即可收工」/);
+  assert.match(read(path.join(root, 'skills/spot-review/SKILL.md')), /按公共规则「统一收尾」决定首选动作/);
 });
 
 test('rules carry no automatic update check', () => {

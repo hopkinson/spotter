@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { clientTargets, createInstallLayout, validateConfigRoots, renderRules, renderDiscoveryManifest } from './install-layout.mjs';
 import { sourceCommit, commitPattern } from './install-source.mjs';
-import { digest, stat, readFile, treeDigest, fingerprint, ruleChange } from './install-files.mjs';
+import { digest, stat, readFile, treeDigest, fingerprint, ruleChange, driftError } from './install-files.mjs';
 
 const sourceRoot = fs.realpathSync(fileURLToPath(new URL('..', import.meta.url)));
 const journalName = 'journal.json';
@@ -149,14 +149,14 @@ function install(project, tools, remove, staging, layout, replaceTools = false, 
     } else if (layout.discoveryFiles.includes(name)) {
       const original = readFile(file);
       before = original === null ? null : digest(original);
-      if (expected !== before) throw new Error(`Unmanaged or locally edited discovery manifest: ${file}`);
+      if (expected !== before) throw driftError('discovery manifest', file);
       const content = source === null ? null : Buffer.from(source, 'utf8');
       newHash = content === null ? null : digest(content);
       if (content !== null && !original?.equals(content)) fs.writeFileSync(prepared, content);
     } else {
       const [current, raw] = stat(file) ? treeDigest(file) : [null, null];
       before = raw;
-      if (expected !== current && expected !== before) throw new Error(`Unmanaged or locally edited skill files: ${file}`);
+      if (expected !== current && expected !== before) throw driftError('skill files', file);
       newHash = source === null ? null : treeDigest(source)[0];
       if (current === newHash) {
         if (newHash !== null) hashes[name] = newHash;
@@ -217,19 +217,22 @@ function main() {
     },
   });
   if (values.help) {
-    console.log('Install or update Spotter in the current project or globally.\nUsage: spotter [--global] [codex] [antigravity-cli] [claude-code] [pi] | [--global] --remove | [--global] --recover\nUse --global --replace-tools <clients> to replace the installed client set. Global mode supports default user directories only.');
+    console.log('Install or update Spotter in the current project or globally.\nUsage: spotter [--global] [codex] [antigravity-cli] [claude-code] [pi] | [--global] --remove | [--global] --recover\nUse --replace-tools <clients> to replace the installed client set in either mode. Global mode supports default user directories only.');
     return;
   }
   if (tools.some(tool => !clientTargets.has(tool)) || (values.remove && values.recover) || ((values.remove || values.recover) && tools.length)) {
     throw new Error('Choose codex, claude-code, antigravity-cli, pi, --remove, or --recover.');
   }
-  if (values['replace-tools'] && (!values.global || values.remove || values.recover || !tools.length)) {
-    throw new Error('Use --global --replace-tools with at least one client, without --remove or --recover.');
+  if (values['replace-tools'] && (values.remove || values.recover || !tools.length)) {
+    throw new Error('Use --replace-tools with at least one client, without --remove or --recover.');
   }
   if (values['source-commit'] && (values.remove || values.recover)) {
     throw new Error('--source-commit cannot be combined with --remove or --recover.');
   }
   const revision = values.remove || values.recover ? null : sourceCommit(sourceRoot, values['source-commit']);
+  if (!values.remove && !values.recover && revision === null) {
+    console.warn('Spotter: source version unknown (dirty working tree or no Git metadata); this install records no sourceCommit.');
+  }
   const project = fs.realpathSync(values.global ? os.homedir() : process.cwd());
   const layout = createInstallLayout({ root: project, global: values.global });
   const relative = path.relative(sourceRoot, project);

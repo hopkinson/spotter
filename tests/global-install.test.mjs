@@ -48,7 +48,9 @@ function ok(result) {
 
 test('source metadata upgrades legacy receipts transactionally and pinned updates preserve edited files', t => {
   const { home, run } = fixture(t, true);
-  ok(run(['--global']));
+  const first = run(['--global']);
+  ok(first);
+  assert.match(first.stderr, /records no sourceCommit/);
   const receipt = path.join(home, '.spotter/global-install.json');
   assert.equal(JSON.parse(read(receipt)).sourceCommit, undefined);
   const sha = 'a'.repeat(40);
@@ -60,6 +62,7 @@ test('source metadata upgrades legacy receipts transactionally and pinned update
   const failed = run(['--global', '--source-commit', 'b'.repeat(40)]);
   assert.notEqual(failed.status, 0);
   assert.match(failed.stderr, /locally edited/);
+  assert.match(failed.stderr, /Back up or move that path aside/);
   assert.equal(read(receipt), before);
   assert.match(read(entry), /Local changes/);
 });
@@ -388,7 +391,7 @@ test('replace-tools interruption restores removed clients, rules, manifest and r
 test('replace-tools rejects ambiguous combinations before modifying the home directory', t => {
   const { home, run } = fixture(t);
   for (const args of [
-    ['--replace-tools', 'codex'], ['--global', '--replace-tools'],
+    ['--global', '--replace-tools'],
     ['--global', '--replace-tools', '--remove'], ['--global', '--replace-tools', '--recover'],
   ]) {
     const result = run(args);

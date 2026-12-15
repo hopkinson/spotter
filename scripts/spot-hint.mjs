@@ -10,6 +10,7 @@ const PERIODIC_DAYS_THRESHOLD = Math.max(1, parseInt(process.env.SPOT_PERIODIC_D
 
 const IGNORE_PATTERNS = [
   /(?:^|[/\\])(?:node_modules|\.git|\.codegraph|dist|build|coverage|tmp|\.next|\.nuxt)[/\\]?/i,
+  /(?:^|[/\\])bundled-skills[/\\]/i,
   /\.(?:min\.(?:js|css)|lock|svg|png|jpg|jpeg|gif|webp|ico|woff2?|eot|ttf|map)$/i,
   /(?:package-lock\.json|yarn\.lock|pnpm-lock\.yaml)$/i,
 ];
@@ -110,7 +111,7 @@ function checkAuditThreshold(cwd) {
   }
 
   if (commitCount >= COMMIT_THRESHOLD || insertions >= DIFF_ADDITION_THRESHOLD) {
-    return { commitCount, insertions };
+    return { commitCount, insertions, baseline: base !== null };
   }
   return null;
 }
@@ -164,21 +165,28 @@ function runCheck(cwd = process.cwd()) {
 
     if (bloated.length === 0 && !audit && !periodic && !weekly) return;
 
-    const yellow = '\x1b[33m';
-    const cyan = '\x1b[36m';
-    const reset = '\x1b[0m';
+    const tint = code => (process.stdout.isTTY ? `\x1b[${code}m` : '');
+    const yellow = tint(33);
+    const cyan = tint(36);
+    const reset = tint(0);
 
     console.log('');
-    for (const item of bloated) {
+    for (const item of bloated.slice(0, 3)) {
       console.log(`${yellow}💡 [Spotter 建议] 文件 "${item.file}" 已膨胀至 ${item.lines} 行（阈值 ${LINE_THRESHOLD}）。${reset}`);
       console.log(`   ${cyan}↳ 下次进入 AI 会话可执行「spot-refactor」或输入「重构 ${path.basename(item.file)}」按需拆分。${reset}`);
+    }
+    if (bloated.length > 3) {
+      console.log(`${yellow}💡 [Spotter 建议] 另有 ${bloated.length - 3} 个文件超过 ${LINE_THRESHOLD} 行。${reset}`);
     }
 
     if (audit) {
       const details = audit.insertions > 0
         ? `${audit.commitCount} 次提交 / +${audit.insertions} 行`
         : `${audit.commitCount} 次提交`;
-      console.log(`${yellow}🛡️  [Spotter 建议] 当前分支自基线已累积 ${details} 未审计。${reset}`);
+      const message = audit.baseline
+        ? `当前分支自基线已累积 ${details} 未审计。`
+        : `当前分支全仓共 ${details}，未找到可比基线。`;
+      console.log(`${yellow}🛡️  [Spotter 建议] ${message}${reset}`);
       console.log(`   ${cyan}↳ 推荐进入 AI 会话执行「spot-audit」（安全风险）、「spot-audit --ux」（体验与过度设计）或「spot-refactor」（代码体检）。${reset}`);
     } else if (periodic) {
       console.log(`${yellow}🧭 [Spotter 定期提醒] 距上次基线已过 ${periodic.days} 天（期间 ${periodic.commits} 次提交），建议做一次阶段回看。${reset}`);
