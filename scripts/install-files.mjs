@@ -23,6 +23,10 @@ export function readFile(file) {
   return stat(file) ? fs.readFileSync(file) : null;
 }
 
+export function driftError(label, file) {
+  return new Error(`Unmanaged or locally edited ${label}: ${file}. Back up or move that path aside, then reinstall.`);
+}
+
 export function treeDigest(directory) {
   stat(directory);
   const names = fs.readdirSync(directory);
@@ -73,7 +77,7 @@ export function ruleChange(file, bytes, expected, source) {
   const current = markers.length
     ? digest(Buffer.from(content.slice(start, finish).replaceAll('\r\n', '\n').replace(/\n+$/, ''), 'latin1'))
     : null;
-  if (current !== expected) throw new Error(`Unmanaged or locally edited Spotter rules: ${file}`);
+  if (current !== expected) throw driftError('Spotter rules', file);
   if (source === null) {
     const remaining = content.slice(0, start) + content.slice(finish);
     // Nothing left once the managed block is gone: signal deletion instead of an empty file.
