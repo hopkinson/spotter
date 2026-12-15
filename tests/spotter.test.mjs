@@ -731,6 +731,33 @@ test('plan and bug enforce 6-dimension boundary self-check (hits only) and plain
   assert.match(bug, /原 Bug 复现/);
 });
 
+test('closeout reports lead with a core diff instead of a file:line list', () => {
+  const rules = read(path.join(root, 'rules/AGENTS.md'));
+  assert.match(rules, /改动段优先贴 1 段能看出行为差异的核心代码/);
+  assert.match(rules, /验证段压成 1 行/);
+  for (const file of ['skills/spot-plan/SKILL.md', 'skills/spot-bug/SKILL.md']) {
+    assert.match(read(path.join(root, file)), /不贴整份「文件:行」改动清单/);
+  }
+});
+
+test('rules carry no automatic update check', () => {
+  assert.doesNotMatch(read(path.join(root, 'rules/AGENTS.md')), /自动检查更新|spot-update\/scripts/);
+  assert.ok(!fs.existsSync(path.join(root, 'skills/spot-update/scripts')));
+});
+
+test('global rules render the absolute helper path or fail loudly', async () => {
+  const { renderRules, createInstallLayout } = await import(pathToFileURL(path.join(root, 'scripts/install-layout.mjs')).href);
+  const layout = createInstallLayout({ root: '/tmp/spotter-home', global: true });
+  const target = layout.targets.get('antigravity-cli');
+  const latin = text => Buffer.from(text, 'utf8').toString('latin1');
+  const rules = read(path.join(root, 'rules/AGENTS.md'));
+  assert.match(renderRules(latin(rules), layout, target), /\/tmp\/spotter-home\/\.agents\/bundled-skills\/<name>\/SKILL\.md/);
+  const reworded = rules.replace(/^- 内部辅助.*$/m, '- 内部辅助技能默认从随包的 `bundled-skills/<name>/SKILL.md`。');
+  assert.match(renderRules(latin(reworded), layout, target), /\/tmp\/spotter-home\/\.agents\/bundled-skills\/<name>\/SKILL\.md/);
+  const stripped = rules.replace(/^- 内部辅助.*$/m, '');
+  assert.throws(() => renderRules(latin(stripped), layout, target), /Cannot render helper path/);
+});
+
 test('before-after sketch defaults to vertical text flows and borderless wireframes for UI', () => {
   const sketch = read(path.join(root, 'bundled-skills/spot-before-after-sketch/SKILL.md'));
   assert.match(sketch, /禁止用平铺文字清单充当草图/);
