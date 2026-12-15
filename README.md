@@ -20,7 +20,7 @@ Spotter 为 AI 助手注入了三大核心防线，拒绝客套与黑盒：
 
 1. **默认极简交互（Concise Mode）**：首句直接给结论，严禁“好的/很高兴为您解答”等口水话，杜绝多层嵌套列表，尽量一屏读完；只有你说「展开」才补细节。
 2. **按风险确认，先看清再动手**：明确、局部、可逆的轻量改动直接修改并验证；中风险改动先展示草图与最小方案，确认一次再开工；涉及权限、金额、日期口径、持久化、迁移或跨模块写入等高风险改动，分别确认需求和实现后再开工。
-3. **真实证据闭环**：按「项目测试 → 类型检查/生产构建 → 零依赖临时探针」三级阶梯验证，必须拿到终端 exit code 0 的真实凭据交付；功能、Bug 与重构完成后自动推荐 `/spot-review` 把关（`[Blocker]` 阻断，`[Nit]` 一键修），绝不口头声明“改好了”。
+3. **真实证据闭环**：按「项目测试 → 类型检查/生产构建 → 零依赖临时探针」三级阶梯验证，必须拿到终端 exit code 0 的真实凭据交付；功能、Bug 与重构完成后自动推荐 `/spot-review` 把关（`[Blocker]` 阻断，`[Nit]` 一键修），绝不口头声明“改好了”。交付的改动报告逐点贴 diff，文件引用可点、点开直达该行。
 
 ### 核心能力亮点
 
@@ -115,7 +115,7 @@ npx --yes --allow-git=root github:hopkinson/spotter codex --global
 | 加个导出功能 | [`/spot-plan`](skills/spot-plan/SKILL.md) | **改前改后草图** + 拟议核心 diff，确认后开工 |
 | 修一下登录超时 | [`/spot-bug`](skills/spot-bug/SKILL.md) | **复现调用链路** + 单点失败回归用例与修复 diff |
 | 理一下这个功能 | [`/spot-trace`](skills/spot-trace/SKILL.md) | **交互状态流图** + 精确代码符号清单（只读） |
-| 帮我看看改动 | [`/spot-review`](skills/spot-review/SKILL.md) | **`[Blocker]` / `[Nit]` 清单**，指出冗余及最小修复建议（只读） |
+| 帮我看看改动 | [`/spot-review`](skills/spot-review/SKILL.md) | **`[Blocker]` / `[Nit]` 清单**，指出冗余及最小修复建议（只读）；过审后附一次链路梳理提醒 |
 | 阶段风险 / 体验审计 | [`/spot-audit`](skills/spot-audit/SKILL.md) | **隐性漏洞、测试缺口与 `--ux` 体验 Top 5 清单**，支持分批整改闭环（只读） |
 | 代码体检 / 闲置清理 | [`/spot-refactor`](skills/spot-refactor/SKILL.md) | **结构重构、目录归位与闲置清理清单** + 守护测试断言 |
 | 准备发布 / 部署 | [`/spot-release`](skills/spot-release/SKILL.md) | **预检凭证**，授权后按 GitHub Actions / 原生 Git / npm 发布并盯状态 |
