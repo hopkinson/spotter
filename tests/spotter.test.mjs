@@ -886,10 +886,20 @@ test('numbered routes keep their numbering and progress across steps', () => {
   assert.match(rules, /单位与编号沿用报告原文/);
   // Continuing the list must queue behind the review gate, not ahead of it.
   assert.match(rules, /位置在 `\/spot-review`（或「修复 Nit」）之后/);
+  // A remaining step may not vanish silently, and hazards may not borrow step numbers.
+  assert.match(rules, /逐项标「完成 \/ 未完成 \/ 建议放弃」/);
+  assert.match(rules, /静默消失按漏项处理/);
+  assert.match(rules, /不并入实施清单的编号/);
+  // Continuing the list points at the first unfinished step, even when steps finish out of order.
+  assert.match(rules, /第一个未完成项/);
+  // Hosts without a todo tool must still restate the list each round.
+  assert.match(rules, /宿主有待办工具/);
+  assert.match(rules, /\*\*首选动作\*\*先按「清单推进」核对剩余项/);
   // The queue rule has one owner; the entry skills must only reference it.
   const trace = read(path.join(root, 'skills/spot-trace/SKILL.md'));
   assert.match(trace, /按公共规则「清单推进」/);
   assert.match(trace, /固定编号/);
+  assert.match(trace, /不单独占步骤编号/);
   assert.doesNotMatch(trace, /全部通过后，若路线中仍有未实施的后续步骤/);
   for (const file of ['skills/spot-audit/SKILL.md', 'skills/spot-refactor/SKILL.md']) {
     const content = read(path.join(root, file));
