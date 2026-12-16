@@ -884,16 +884,27 @@ test('numbered routes keep their numbering and progress across steps', () => {
   assert.match(rules, /第 X\/N 项：名称/);
   assert.match(rules, /不改号/);
   assert.match(rules, /单位与编号沿用报告原文/);
-  // Continuing the list must queue behind the review gate, not ahead of it.
-  assert.match(rules, /位置在 `\/spot-review`（或「修复 Nit」）之后/);
+  // Continuing the list leads the closeout and only yields to a blocker or missing evidence.
+  assert.match(rules, /继续清单下一项（清单未清空时优先于审查与交付）→ 调用审查（改动完成且测试通过）/);
+  assert.match(rules, /首选固定为「继续第 X 项：名称」/);
+  assert.match(rules, /清单未清空时首选「继续第 X 项：名称」/);
+  // The closeout sequence has one owner; the spec must not drift back ahead of the list.
+  const spec = read(path.join(root, 'docs/WORKFLOW_SPEC.md'));
+  assert.match(spec, /继续清单下一项（清单未清空时优先于审查与交付） → 调用审查/);
+  // Review may ride alongside an unfinished list; commit and release may not.
+  assert.match(rules, /`\/spot-review`（或「修复 Nit」）可并列列出，不因当轮审查而消失/);
+  assert.match(rules, /`\/spot-review` 可并列列出，提交与发布不在此列/);
+  assert.doesNotMatch(rules, /提交、发布并列/);
+  assert.match(rules, /提交与发布只在清单清空后给/);
   // A remaining step may not vanish silently, and hazards may not borrow step numbers.
   assert.match(rules, /逐项标「完成 \/ 未完成 \/ 建议放弃」/);
   assert.match(rules, /静默消失按漏项处理/);
   assert.match(rules, /不并入实施清单的编号/);
   // Continuing the list points at the first unfinished step, even when steps finish out of order.
   assert.match(rules, /第一个未完成项/);
-  // Hosts without a todo tool must still restate the list each round.
-  assert.match(rules, /宿主有待办工具/);
+  // The list lives in the reply text, so a host todo tool cannot be its only copy.
+  assert.match(rules, /先在正文重列全部编号与名称/);
+  assert.match(rules, /之后每轮按上一轮正文重列，工具里只剩当前项算没记/);
   assert.match(rules, /\*\*首选动作\*\*先按「清单推进」核对剩余项/);
   // The queue rule has one owner; the entry skills must only reference it.
   const trace = read(path.join(root, 'skills/spot-trace/SKILL.md'));
