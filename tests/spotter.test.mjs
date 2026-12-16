@@ -831,7 +831,8 @@ test('closeout reports lead with per-point before/after sketches and a reproduce
   assert.match(rules, /禁止用一句话概括改动/);
   assert.match(rules, /代码与行为改动直接贴 ```diff 围栏/);
   assert.match(rules, /纯文案直接两行 `改前 → 改后`/);
-  assert.match(rules, /验证段固定三行大白话/);
+  // `你能看到` is a sketch now; single newlines collapse, so prose there reads as one line.
+  assert.match(rules, /验证段固定三行：`你能看到` 用 1 张极简 `text` 草图/);
   assert.match(rules, /轻量路径给 1 行 `改前 → 改后`/);
   assert.match(rules, /改前\/改后 `text` 线框（缺改前时用现状截图或线框代替）/);
   for (const file of ['skills/spot-plan/SKILL.md', 'skills/spot-bug/SKILL.md']) {
@@ -855,6 +856,28 @@ test('closeout reports lead with per-point before/after sketches and a reproduce
   assert.match(read(path.join(root, 'skills/spot-review/SKILL.md')), /逐点交改前\/改后与复现入口/);
 });
 
+test('findings render as one block per item with a bulleted field per line', () => {
+  const rules = read(path.join(root, 'rules/AGENTS.md'));
+  // One owner for the layout: the client renders a single newline as a space,
+  // so fields must be list items to actually break.
+  assert.match(rules, /分块排版/);
+  assert.match(rules, /下面每个字段单独一行并带 `- `/);
+  assert.match(rules, /首行写定位信息（序号、级别、文件链接，按场景取舍）/);
+  assert.match(rules, /多数聊天客户端会把单换行渲染成空格/);
+  assert.match(rules, /单块合计 ≤4 行/);
+  for (const file of ['skills/spot-review/SKILL.md', 'skills/spot-audit/SKILL.md', 'skills/spot-trace/SKILL.md']) {
+    const content = read(path.join(root, file));
+    assert.match(content, /按公共规则「分块排版」成块/);
+    // Restating the line-per-field wording here is what drifted last time.
+    assert.doesNotMatch(content, /下面逐行写|下面逐行 `|每条独立成块/);
+  }
+  const trace = read(path.join(root, 'skills/spot-trace/SKILL.md'));
+  assert.match(trace, /次行 `- 成本：/);
+  // The closeout skill mirrors the sketch form instead of describing it again.
+  assert.match(read(path.join(root, 'bundled-skills/spot-verification-before-completion/SKILL.md')), /one minimal `text` sketch/);
+  assert.match(read(path.join(root, 'bundled-skills/SOURCES.md')), /你能看到画成极简草图/);
+});
+
 test('numbered routes keep their numbering and progress across steps', () => {
   const rules = read(path.join(root, 'rules/AGENTS.md'));
   assert.match(rules, /清单推进/);
@@ -874,6 +897,15 @@ test('numbered routes keep their numbering and progress across steps', () => {
     // Restating the remainder logic here would drift from rules again.
     assert.doesNotMatch(content, /简列剩余编号|列出剩余编号/);
   }
+});
+
+test('frontend routing keeps one criterion in the rules', () => {
+  const rules = read(path.join(root, 'rules/AGENTS.md'));
+  const plan = read(path.join(root, 'skills/spot-plan/SKILL.md'));
+  assert.match(rules, /^- 前端分流口径：.*对外营销/m);
+  // spot-plan defers to that line; restating the category list is how the two drifted apart.
+  assert.match(plan, /公共规则「前端」段的「前端分流口径」/);
+  assert.doesNotMatch(plan, /Landing Page/);
 });
 
 test('review closeout adds a trace walkthrough reminder without gating delivery', () => {

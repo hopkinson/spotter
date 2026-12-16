@@ -60,12 +60,14 @@ else report `needs-verification`.
 This skill is the single completion closeout; other skills feed it and never
 become a competing final report.
 
-**Evidence Display.** Three plain-language lines: `你能看到` (one thing the user
-can check themselves), `我跑了` (what was run and what it covers, no command
-names), `遗留` (none, or the impact). Commands, file names and exit codes
-appear only for failure, uncovered scope, assertion-strength or mutation
-checks, or a high-risk change (money, permission, migration, cross-module
-write); full output stays in the session record.
+**Evidence Display.** Three lines: `你能看到` drawn as one minimal `text` sketch
+of what the user can check themselves, with the expected result marked in place
+and no prose around it (a single sentence only when nothing has a shape to
+draw), `我跑了` (what was run and what it covers, no command names), `遗留`
+(none, or the impact). Commands, file names and exit codes appear only for
+failure, uncovered scope, assertion-strength or mutation checks, or a high-risk
+change (money, permission, migration, cross-module write); full output stays in
+the session record.
 Fold the L1 fields into these lines. Never default to a table. Pure docs,
 comments, whitespace or formatting changes with no behavior delta skip the
 card: one sentence naming what changed and the check result.

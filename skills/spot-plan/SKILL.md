@@ -18,7 +18,7 @@ description: 澄清新需求、交互或行为边界，自适应确认方案并�
 ## 前端专属防漏规则
 除纯文案或局部微调外，涉及前端页面、组件或交互改动时，按「是否需要定视觉方向」强绑定对应技能，不得遗漏：
 - **已有设计系统内的局部迭代**（组件增改、交互/状态、局部布局、a11y）：读取 `../../bundled-skills/spot-impeccable/SKILL.md`（未找到退回本机 `spot-impeccable`），用其规范指导 UI 结构、微交互、状态处理并纳入验收。
-- **新页面 / 独立视图 / 视觉去 AI 味重构**（官网/Landing Page、公司/门店/产品站，或用户明确要求重做视觉）：**必须**读取 `../../bundled-skills/spot-design-taste-frontend/SKILL.md`（未找到退回本机 `spot-design-taste-frontend`），用 `start.mjs deal` 定版式、配色与字体，并按 `gate.mjs` 在 1440 与 390 复检；独立的 Dashboard、工作台、列表/设置页等 App Screen 不适用该技能，改用 `spot-impeccable` 定方向，同时补齐交互状态与 a11y 边界。
+- **对外营销页面 / 整站视觉改版**（判定见公共规则「前端」段的「前端分流口径」）：**必须**读取 `../../bundled-skills/spot-design-taste-frontend/SKILL.md`（未找到退回本机 `spot-design-taste-frontend`），用 `start.mjs deal` 定版式、配色与字体，并按 `gate.mjs` 在 1440 与 390 复检；App 内新增的页面或独立视图（Dashboard、工作台、列表/设置等 App Screen）不适用该技能，改用 `spot-impeccable` 定方向，同时补齐交互状态与 a11y 边界。
 - 方案草图与拟议 diff 中必须显式体现上述技能的落地标准与检查项。
 
 ## 实施完成流转（标准闭环）
