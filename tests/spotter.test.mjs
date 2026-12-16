@@ -831,7 +831,7 @@ test('closeout reports lead with per-point before/after sketches and a reproduce
   assert.match(rules, /禁止用一句话概括改动/);
   assert.match(rules, /代码与行为改动直接贴 ```diff 围栏/);
   assert.match(rules, /纯文案直接两行 `改前 → 改后`/);
-  assert.match(rules, /验证段压成 1 行/);
+  assert.match(rules, /验证段固定三行大白话/);
   assert.match(rules, /轻量路径给 1 行 `改前 → 改后`/);
   assert.match(rules, /改前\/改后 `text` 线框（缺改前时用现状截图或线框代替）/);
   for (const file of ['skills/spot-plan/SKILL.md', 'skills/spot-bug/SKILL.md']) {

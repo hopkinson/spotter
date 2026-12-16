@@ -60,13 +60,15 @@ else report `needs-verification`.
 This skill is the single completion closeout; other skills feed it and never
 become a competing final report.
 
-**Evidence Display.** Three lines: verdict, key numbers, one risk. Keep commands
-and exit codes on the numbers line; full output stays in the session record.
-Fold the L1 fields into these lines. Expand into structured evidence only for
-failure, uncovered scope, assertion-strength or mutation checks, or a high-risk
-change (money, permission, migration, cross-module write). Never default to a
-table. Pure docs, comments, whitespace or formatting changes with no behavior
-delta skip the card: one sentence naming what changed and the check result.
+**Evidence Display.** Three plain-language lines: `你能看到` (one thing the user
+can check themselves), `我跑了` (what was run and what it covers, no command
+names), `遗留` (none, or the impact). Commands, file names and exit codes
+appear only for failure, uncovered scope, assertion-strength or mutation
+checks, or a high-risk change (money, permission, migration, cross-module
+write); full output stays in the session record.
+Fold the L1 fields into these lines. Never default to a table. Pure docs,
+comments, whitespace or formatting changes with no behavior delta skip the
+card: one sentence naming what changed and the check result.
 
 - **L0 Fast-Path** (tiny low-risk work, read-only summaries): one natural
   sentence with check/result, uncovered scope or risk, and confidence.
