@@ -20,7 +20,7 @@ Spotter injects three core guardrails into your AI coding assistant:
 
 1. **Default Concise Mode**: Cuts all conversational filler ("Sure!", "I'd be happy to..."). The first sentence gives the direct conclusion or result, uses `X → Y` cause-and-effect, and stays readable in a single screen. Full background details appear only when asked to "expand".
 2. **Risk-Tiered Approval & Visual Previews**: Clear, local, reversible edits can proceed directly with verification. Medium-risk changes require one approval of the sketch and minimal plan. High-risk changes involving permissions, money, date semantics, persistence, migrations, or cross-module writes require separate approvals of requirements and implementation.
-3. **Verified Evidence Loop**: Follows a three-tier verification ladder (project tests → type check / production build → zero-dependency probe) and delivers terminal exit code 0 evidence. Completed features, bug fixes, and refactors automatically recommend `/spot-review` (`[Blocker]` blocks delivery; `[Nit]` offers one-reply fixes)—never false verbal promises. Each change report carries a per-point diff, and file references are clickable links that open the exact line.
+3. **Verified Evidence Loop**: Follows a three-tier verification ladder (project tests → type check / production build → zero-dependency probe) and delivers terminal exit code 0 evidence. Completed features, bug fixes, and refactors automatically recommend `/spot-review` (`[必修]` blocks delivery; `[建议]` offers one-reply fixes)—never false verbal promises. Each change report carries a per-point diff, and file references are clickable links that open the exact line.
 
 ### Key Highlights
 
@@ -102,7 +102,7 @@ Need a pinned version for a team project? See [project installation](INSTALL.md#
 | Add a feature | [`/spot-plan`](skills/spot-plan/SKILL.md) | **Before/After UI Sketch** + proposed core diff, confirmed before editing |
 | Fix a bug | [`/spot-bug`](skills/spot-bug/SKILL.md) | **Reproduced call trace** + failing regression test & fix diff |
 | Explore a feature | [`/spot-trace`](skills/spot-trace/SKILL.md) | **Interaction state flow** + exact code inventory (read-only) |
-| Review diffs | [`/spot-review`](skills/spot-review/SKILL.md) | **`[Blocker]` / `[Nit]` checklist**, identifying redundancy and minimal fixes (read-only), plus a `/spot-trace` walkthrough reminder once nothing blocks |
+| Review diffs | [`/spot-review`](skills/spot-review/SKILL.md) | **`[必修]` / `[建议]` checklist**, identifying redundancy and minimal fixes (read-only), plus a `/spot-trace` walkthrough reminder once nothing blocks |
 | Cumulative risk / UX audit | [`/spot-audit`](skills/spot-audit/SKILL.md) | **Vulnerability, test gap & `--ux` Top 5 UX list**, with batch follow-up (read-only) |
 | Code health / cleanup | [`/spot-refactor`](skills/spot-refactor/SKILL.md) | **Structure, progressive layout & dead-code lists** + guard test assertions |
 | Prepare release / deploy | [`/spot-release`](skills/spot-release/SKILL.md) | **Preflight checks**, release & monitor via GitHub Actions / Git / npm on approval |

@@ -892,7 +892,7 @@ test('numbered routes keep their numbering and progress across steps', () => {
   const spec = read(path.join(root, 'docs/WORKFLOW_SPEC.md'));
   assert.match(spec, /继续清单下一项（清单未清空时优先于审查与交付） → 调用审查/);
   // Review may ride alongside an unfinished list; commit and release may not.
-  assert.match(rules, /`\/spot-review`（或「修复 Nit」）可并列列出，不因当轮审查而消失/);
+  assert.match(rules, /`\/spot-review`（或「修复建议」）可并列列出，不因当轮审查而消失/);
   assert.match(rules, /`\/spot-review` 可并列列出，提交与发布不在此列/);
   assert.doesNotMatch(rules, /提交、发布并列/);
   assert.match(rules, /提交与发布只在清单清空后给/);
