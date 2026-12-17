@@ -929,6 +929,34 @@ test('frontend routing keeps one criterion in the rules', () => {
   assert.doesNotMatch(plan, /Landing Page/);
 });
 
+test('spot-plan settles competing options itself instead of showing both sides', () => {
+  const plan = read(path.join(root, 'skills/spot-plan/SKILL.md'));
+  // The agent checks the deciding fact and recommends one option; both sides on screen
+  // push the judgement back to the user, which is what this rule removed.
+  assert.match(plan, /两个候选都站得住时，先自己查能定胜负的事实，再只给一个推荐/);
+  assert.match(plan, /不罗列双方论证，也不把选择退回用户/);
+  // Preference choices have no fact to check, so they stay in step 2's question.
+  assert.match(plan, /能用事实判优劣的技术选型/);
+  assert.match(plan, /用户偏好类取舍仍按第 2 步问/);
+  assert.doesNotMatch(plan, /反向最强|翻盘变量|改判证据|双向钢人论证/);
+});
+
+test('spot-trace answers one hop unless a full walkthrough is asked for', () => {
+  const trace = read(path.join(root, 'skills/spot-trace/SKILL.md'));
+  // A specific question pays for one hop, not six sections.
+  assert.match(trace, /\*\*追问模式\*\*/);
+  assert.match(trace, /只答被问到的那段 \+ 第 4 节代码清单/);
+  assert.match(trace, /不画界面草图、不出实施路线/);
+  // The old wording still means the full walkthrough, so existing callers keep their shape.
+  assert.match(trace, /\*\*全景模式\*\*/);
+  assert.match(trace, /「整理 \/ 走查 \/ 全景」/);
+  // Every hop carries its source, or the route is a guess.
+  assert.match(trace, /每个跳转标 `\[文件#L行\]`/);
+  assert.match(trace, /标不出出处的那一跳不写/);
+  // No sixth-section route means no step numbers to promise.
+  assert.match(trace, /追问模式没有路线就没有步号/);
+});
+
 test('review closeout adds a trace walkthrough reminder without gating delivery', () => {
   const rules = read(path.join(root, 'rules/AGENTS.md'));
   // The reminder joins the single maintenance slot, names the feature, and never blocks commit.
