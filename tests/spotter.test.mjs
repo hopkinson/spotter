@@ -926,6 +926,41 @@ test('numbered routes keep their numbering and progress across steps', () => {
   }
 });
 
+test('batch progression runs items serially without skipping confirmations or mixing review scopes', () => {
+  const rules = read(path.join(root, 'rules/AGENTS.md'));
+  assert.match(rules, /\*\*批量推进\*\*/);
+  assert.match(rules, /用户回复「批量推进」后/);
+  assert.match(rules, /按原编号顺序处理整张未完成清单/);
+  assert.match(rules, /每项仍走原有风险确认/);
+  assert.match(rules, /先备好方案或 diff 再原地停住/);
+  assert.match(rules, /确认后从本项继续/);
+  assert.match(rules, /每项开工前记下可复查的本项基线/);
+  assert.match(rules, /审查只覆盖本项增量/);
+  assert.match(rules, /三轮复审仍有阻断时才停/);
+  assert.match(rules, /审查新发现不计入本批清单/);
+  assert.match(rules, /提交与发布不自动做/);
+  assert.match(rules, /清单至少 2 项且未清空时.*提示 `回复「批量推进」`/);
+  // The review exception must not turn the normal one-item flow into an automatic batch.
+  const review = read(path.join(root, 'skills/spot-review/SKILL.md'));
+  assert.match(review, /批量推进授权内直接修复、复测并自动复审，无需重复审批方案或等这句确认/);
+  assert.match(review, /批量推进授权内直接修复、复测并复审，不等「修复建议」确认，也不单列该入口/);
+  assert.match(review, /批量推进授权内直接进入下一项/);
+  const spec = read(path.join(root, 'docs/WORKFLOW_SPEC.md'));
+  assert.match(spec, /【下一步操作】在「继续第 X 项」旁附 `回复「批量推进」`/);
+  assert.match(spec, /每项仍走原有风险确认/);
+  assert.match(spec, /每项开工前记下可复查的本项基线/);
+  // Entry skills keep their single-item wording, but must defer when a batch is authorized.
+  assert.match(read(path.join(root, 'skills/spot-audit/SKILL.md')), /非批量推进时推荐继续下一批.*批量推进授权内直接进入下一项/);
+  assert.match(read(path.join(root, 'skills/spot-refactor/SKILL.md')), /非批量推进时仍有未处理项才推荐下一项.*批量推进授权内直接进入下一项/);
+  assert.match(read(path.join(root, 'skills/spot-trace/SKILL.md')), /非批量推进时推荐继续下一步.*批量推进授权内直接进入下一步/);
+  // Prompt behavior needs a real conversation replay, not just text assertions.
+  const replay = read(path.join(root, 'tests/workflow-replay.md'));
+  assert.match(replay, /## 案例 19：批量推进与审查闭环/);
+  assert.match(replay, /过审后自动进入第 2 项，不等「下一项」指令/);
+  assert.match(replay, /第 2 项确认前不改代码/);
+  assert.match(replay, /全部完成后回到提交入口，不自动提交或发布/);
+});
+
 test('frontend routing keeps one criterion in the rules', () => {
   const rules = read(path.join(root, 'rules/AGENTS.md'));
   const plan = read(path.join(root, 'skills/spot-plan/SKILL.md'));
