@@ -1011,6 +1011,69 @@ test('spot-trace answers one hop unless a full walkthrough is asked for', () => 
   assert.match(trace, /\[不做\]` 和原因/);
 });
 
+test('sketch skills offer PNG on request and keep only the latest 20 visuals', t => {
+  const sketch = read(path.join(root, 'bundled-skills/spot-before-after-sketch/SKILL.md'));
+  const rules = read(path.join(root, 'rules/AGENTS.md'));
+  const trace = read(path.join(root, 'skills/spot-trace/SKILL.md'));
+  // One shared guide owns the on-request PNG flow, so every sketch caller follows the same trigger and retention.
+  assert.match(sketch, /## 按需出图（PNG）/);
+  assert.match(sketch, /默认不出图/);
+  assert.match(sketch, /只在这次回复末尾提示一次：`需要看示意图：回复「出图」`/);
+  assert.match(sketch, /同轮多张草图也只提示一次/);
+  assert.match(sketch, /node scripts\/render\.mjs/);
+  assert.match(sketch, /~\/\.spotter\/visuals\//);
+  assert.match(sketch, /只留最近 20 张/);
+  // The shared rule covers plan, bug, repair delivery and UI-walkthrough replies that show wireframes or flows.
+  assert.match(rules, /\*\*按需出图\*\*：回复里给了界面线框、流程或改前\/改后草图后，只在末尾提示一次 `需要看示意图：回复「出图」`/);
+  assert.match(rules, /同轮多张草图只提一次，已经出过图就不再提示/);
+  const helper = /草图与按需出图读取 `\.\.\/\.\.\/bundled-skills\/spot-before-after-sketch\/SKILL\.md`/;
+  assert.match(read(path.join(root, 'skills/spot-plan/SKILL.md')), helper);
+  assert.match(read(path.join(root, 'skills/spot-bug/SKILL.md')), helper);
+  assert.match(trace, /全景模式默认不出图/);
+  assert.match(trace, /按公共规则「按需出图」提示一次「出图」/);
+  assert.match(trace, /随包草图技能的「按需出图」规范/);
+  const script = path.join(root, 'bundled-skills/spot-before-after-sketch/scripts/render.mjs');
+  assert.ok(fs.existsSync(script));
+  assert.ok(!fs.existsSync(path.join(root, 'skills/spot-trace/scripts/render.mjs')));
+
+  const home = temp(t);
+  const dir = path.join(home, '.spotter', 'visuals');
+  fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(path.join(dir, 'keep.txt'), 'not a visual');
+  const base = Date.now() - 100_000;
+  for (let i = 0; i < 25; i++) {
+    const file = path.join(dir, `old-${String(i).padStart(2, '0')}.png`);
+    fs.writeFileSync(file, Buffer.from([0x89, 0x50, 0x4e, 0x47]));
+    fs.utimesSync(file, new Date(base + i * 1000), new Date(base + i * 1000));
+  }
+
+  const result = spawnSync(process.execPath, [script, '客户列表 流程'], {
+    input: '<!doctype html><html lang="zh-CN"><body style="margin:0;padding:32px;font-family:sans-serif;background:#f4f6fa"><h1>客户列表 · 示意图</h1><p>[查询] [新增客户]</p></body></html>',
+    encoding: 'utf8',
+    timeout: 30_000,
+    env: { ...process.env, HOME: home },
+  });
+  if (result.status === 2) {
+    t.skip(`no local browser: ${result.stderr.trim()}`);
+    return;
+  }
+  assert.equal(result.status, 0, result.stderr);
+  const output = result.stdout.trim();
+  assert.equal(path.dirname(output), dir);
+  const png = fs.readFileSync(output);
+  assert.deepEqual([...png.subarray(0, 8)], [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+  assert.equal(png.readUInt32BE(16), 2400, '应按 1200px 视口的 2 倍清晰度出图');
+  const height = png.readUInt32BE(20);
+  assert.ok(height >= 200 && height < 900, `应只截内容高度，不应留整屏空白（实际 ${height}px）`);
+
+  const names = fs.readdirSync(dir).sort();
+  assert.equal(names.filter(name => name.endsWith('.png')).length, 20);
+  assert.ok(names.includes(path.basename(output)));
+  assert.ok(names.includes('keep.txt'));
+  for (let i = 0; i < 6; i++) assert.ok(!names.includes(`old-${String(i).padStart(2, '0')}.png`));
+  for (let i = 6; i < 25; i++) assert.ok(names.includes(`old-${String(i).padStart(2, '0')}.png`));
+});
+
 test('host choice tool offers clickable options without dropping the closeout text', () => {
   const rules = read(path.join(root, 'rules/AGENTS.md'));
   assert.match(rules, /\*\*现成选项直接点\*\*/);

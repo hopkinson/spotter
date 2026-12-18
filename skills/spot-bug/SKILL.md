@@ -9,6 +9,8 @@ description: 只读排查与诊断 Bug：复现问题、追溯调用链、锁定
 
 先读取 `../../bundled-skills/spot-diagnosing-bugs/SKILL.md`（未找到时退回本机同名版本），严格按其诊断规范建立反馈回路并追查根因。
 
+草图与按需出图读取 `../../bundled-skills/spot-before-after-sketch/SKILL.md`（未找到时退回本机同名版本）。
+
 按以下 4 步执行：
 
 1. **复现与建立反馈回路**：

@@ -25,7 +25,7 @@ Design Taste 2.5 的 `SKILL.md` 移除了上游的 `hooks:` 段：Spotter 不由
 
 Impeccable 另外适配了用户级安装：hook 和项目快捷方式可引用全局辅助文件，脚本执行仍保持业务项目工作目录，保留项目级安装路径优先和自定义内容保护。
 
-Before After Sketch 保留生成好的 README 配图，重制工具留在上游。验证技能通过目标项目配置调用可选的 Aegis 工作区工具。升级时保留这两处调整。
+Before After Sketch 保留生成好的 README 配图，重制工具留在上游。验证技能通过目标项目配置调用可选的 Aegis 工作区工具。Spotter 另在随包副本新增 `scripts/render.mjs` 与「按需出图（PNG）」段（按需把界面/流程草图渲染到 `~/.spotter/visuals/`，只留最近 20 张）；升级时保留这两处调整及该脚本、该段。
 
 验证技能新增 `Evidence Display` 段：默认 3 行（你能看到画成极简草图、我跑了、遗留），命令与退出码只在失败、关键缺口、断言强度验证或高风险改动时展开，与 `rules/AGENTS.md`「证据展示」一致。升级时保留该段并同步两处措辞。
 
