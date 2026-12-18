@@ -961,6 +961,22 @@ test('spot-trace answers one hop unless a full walkthrough is asked for', () => 
   assert.match(trace, /标不出出处的那一跳不写/);
   // No sixth-section route means no step numbers to promise.
   assert.match(trace, /追问模式没有路线就没有步号/);
+  // A pitfall note must state who owns it: a step's acceptance, a numbered step, or explicitly not done.
+  assert.match(trace, /最容易踩坑的边界最多 2 条，每条必须写明归属/);
+  assert.match(trace, /第 N 步验收/);
+  assert.match(trace, /升为带编号的一步/);
+  assert.match(trace, /\[不做\]` 和原因/);
+});
+
+test('host choice tool offers clickable options without dropping the closeout text', () => {
+  const rules = read(path.join(root, 'rules/AGENTS.md'));
+  assert.match(rules, /\*\*现成选项直接点\*\*/);
+  assert.match(rules, /宿主选择题工具出可点选项/);
+  assert.match(rules, /【下一步操作】照写/);
+  assert.match(rules, /没有该工具就退回纯文字/);
+  const spec = read(path.join(root, 'docs/WORKFLOW_SPEC.md'));
+  assert.match(spec, /宿主选择题工具出可点选项/);
+  assert.match(spec, /最容易踩坑的边界不是悬空提醒/);
 });
 
 test('review closeout adds a trace walkthrough reminder without gating delivery', () => {
