@@ -1031,14 +1031,17 @@ test('sketch skills offer PNG on request and keep only the latest 20 visuals', t
   // One shared guide owns the on-request PNG flow, so every sketch caller follows the same trigger and retention.
   assert.match(sketch, /## 按需出图（PNG）/);
   assert.match(sketch, /默认不出图/);
-  assert.match(sketch, /只在这次回复末尾提示一次：`需要看示意图：回复「出图」`/);
+  assert.match(sketch, /只在【下一步操作】里作为最后一项写一次 `- 需要看示意图：回复「出图」`/);
+  assert.match(sketch, /没有其他后续时它是唯一一项/);
   assert.match(sketch, /同轮多张草图也只提示一次/);
   assert.match(sketch, /node scripts\/render\.mjs/);
   assert.match(sketch, /~\/\.spotter\/visuals\//);
   assert.match(sketch, /只留最近 20 张/);
   // The shared rule covers plan, bug, repair delivery and UI-walkthrough replies that show wireframes or flows.
-  assert.match(rules, /\*\*按需出图\*\*：回复里给了界面线框、流程或改前\/改后草图后，只在末尾提示一次 `需要看示意图：回复「出图」`/);
+  assert.match(rules, /\*\*按需出图\*\*：回复里给了界面线框、流程或改前\/改后草图后，只在【下一步操作】里作为最后一项写 `- 需要看示意图：回复「出图」`/);
   assert.match(rules, /同轮多张草图只提一次，已经出过图就不再提示/);
+  assert.match(rules, /没有其他后续时它是唯一一项/);
+  assert.match(read(path.join(root, 'docs/WORKFLOW_SPEC.md')), /在【下一步操作】末尾加一项 `- 需要看示意图：回复「出图」`/);
   const helper = /草图与按需出图读取 `\.\.\/\.\.\/bundled-skills\/spot-before-after-sketch\/SKILL\.md`/;
   assert.match(read(path.join(root, 'skills/spot-plan/SKILL.md')), helper);
   assert.match(read(path.join(root, 'skills/spot-bug/SKILL.md')), helper);
