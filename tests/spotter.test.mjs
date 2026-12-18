@@ -903,8 +903,14 @@ test('numbered routes keep their numbering and progress across steps', () => {
   // Continuing the list points at the first unfinished step, even when steps finish out of order.
   assert.match(rules, /第一个未完成项/);
   // The list lives in the reply text, so a host todo tool cannot be its only copy.
-  assert.match(rules, /先在正文重列全部编号与名称/);
-  assert.match(rules, /之后每轮按上一轮正文重列，工具里只剩当前项算没记/);
+  assert.match(rules, /先在正文列出全部编号与名称并画进度草图/);
+  assert.match(rules, /之后每轮沿用上一轮正文的清单与编号画草图，工具里只剩当前项算没记/);
+  // Checklist progress uses a status sketch instead of prose restatement.
+  assert.match(rules, /\*\*进度草图\*\*/);
+  assert.match(rules, /`✓` 已完成 \/ `⟳` 进行中 \/ `·` 待办/);
+  assert.match(rules, /一行最多 6 项/);
+  assert.match(spec, /进度草图/);
+  assert.doesNotMatch(spec, /简列剩余编号/);
   assert.match(rules, /\*\*首选动作\*\*先按「清单推进」核对剩余项/);
   // The queue rule has one owner; the entry skills must only reference it.
   const trace = read(path.join(root, 'skills/spot-trace/SKILL.md'));
@@ -912,7 +918,7 @@ test('numbered routes keep their numbering and progress across steps', () => {
   assert.match(trace, /固定编号/);
   assert.match(trace, /不单独占步骤编号/);
   assert.doesNotMatch(trace, /全部通过后，若路线中仍有未实施的后续步骤/);
-  for (const file of ['skills/spot-audit/SKILL.md', 'skills/spot-refactor/SKILL.md']) {
+  for (const file of ['skills/spot-audit/SKILL.md', 'skills/spot-refactor/SKILL.md', 'skills/spot-review/SKILL.md']) {
     const content = read(path.join(root, file));
     assert.match(content, /按公共规则「清单推进」/);
     // Restating the remainder logic here would drift from rules again.
