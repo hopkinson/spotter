@@ -1011,6 +1011,19 @@ test('spot-trace answers one hop unless a full walkthrough is asked for', () => 
   assert.match(trace, /\[不做\]` 和原因/);
 });
 
+test('spot-trace draws a feature map instead of an execution flow', () => {
+  const trace = read(path.join(root, 'skills/spot-trace/SKILL.md'));
+  assert.match(trace, /出图画「功能地图」，不按执行先后串成流程图/);
+  for (const part of ['入口', '页面或模块', '功能点', '数据与状态']) assert.ok(trace.includes(part), part);
+  assert.match(trace, /分组框、层级和连线表达归属与交互/);
+  assert.match(trace, /纯后台功能把页面或模块画成服务\/任务模块/);
+  assert.match(trace, /不把函数调用流水和文件名堆进去/);
+  assert.doesNotMatch(trace, /主干流程与关键分支；纯后台功能画数据场景卡片 \+ 流程/);
+  const sketch = read(path.join(root, 'bundled-skills/spot-before-after-sketch/SKILL.md'));
+  assert.match(sketch, /改前\/改后与验收草图最多 3 个场景\/分区/);
+  assert.match(sketch, /入口技能有专用版式（如 `spot-trace` 的功能地图）时从其规定/);
+});
+
 test('sketch skills offer PNG on request and keep only the latest 20 visuals', t => {
   const sketch = read(path.join(root, 'bundled-skills/spot-before-after-sketch/SKILL.md'));
   const rules = read(path.join(root, 'rules/AGENTS.md'));
@@ -1089,15 +1102,15 @@ test('review closeout adds a trace walkthrough reminder without gating delivery'
   const rules = read(path.join(root, 'rules/AGENTS.md'));
   // The reminder joins the single maintenance slot, names the feature, and never blocks commit.
   assert.match(rules, /链路梳理（`spot-trace`）、审计（含体验评审）、重构、周报共用该名额/);
-  assert.match(rules, /审查通过且本次有改动时默认优先推荐 `\/spot-trace <功能名>` 走查本次链路（不阻断提交）/);
+  assert.match(rules, /审查通过且本次有改动时默认优先推荐 `\/spot-trace <功能名>` 走查本次链路，并提示走查后回复「出图」看功能图（不阻断提交）/);
   const review = read(path.join(root, 'skills/spot-review/SKILL.md'));
-  assert.match(review, /本次有改动时一并给出链路梳理提醒（`\/spot-trace <功能名>`，带具体功能名，不阻断提交）/);
+  assert.match(review, /本次有改动时一并给出链路梳理提醒（`\/spot-trace <功能名>`，带具体功能名，走查后回复「出图」看功能图，不阻断提交）/);
   // Pure read-only reviews keep their natural end: the replay case still says so.
   const replay = read(path.join(root, 'tests/workflow-replay.md'));
   assert.match(replay, /纯只读审查无后续待办时直接结束/);
-  assert.match(replay, /实际改动后的审查通过时附带一次链路梳理提醒/);
+  assert.match(replay, /实际改动后的审查通过时附带一次链路梳理提醒（带具体功能名，并提示走查后回复「出图」看功能图，不阻断提交）/);
   const spec = read(path.join(root, 'docs/WORKFLOW_SPEC.md'));
-  assert.match(spec, /过审且有未提交改动：\n【下一步操作】\n- 回复「提交」或 \/spot-release\n- \/spot-trace <功能名>/);
+  assert.match(spec, /过审且有未提交改动：\n【下一步操作】\n- 回复「提交」或 \/spot-release\n- \/spot-trace <功能名>（走查后回复「出图」看功能图，不阻断提交）/);
 });
 
 test('rules require the automatic update check at the top of a closeout', () => {
