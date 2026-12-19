@@ -1056,6 +1056,9 @@ test('spot-trace renders the shown interface/scene sketch instead of a feature m
   const trace = read(path.join(root, 'skills/spot-trace/SKILL.md'));
   // The trace PNG keeps the same interface/scene sketch the user just saw, including real flow branches.
   assert.match(trace, /出图沿用刚展示的界面\/场景草图/);
+  assert.match(trace, /默认画「界面故事板」/);
+  assert.match(trace, /用箭头把操作前后的状态串成界面流程/);
+  assert.match(trace, /文字只留操作标签、短标题和关键状态/);
   assert.match(trace, /有界面画真实页面、弹窗或区域线框（核心控件、字段与状态）/);
   assert.match(trace, /无界面画数据输入输出场景卡片 \+ 流程/);
   assert.match(trace, /按真实操作或系统触发的主线与关键分支组织/);
@@ -1065,7 +1068,12 @@ test('spot-trace renders the shown interface/scene sketch instead of a feature m
   const sketch = read(path.join(root, 'bundled-skills/spot-before-after-sketch/SKILL.md'));
   assert.match(sketch, /改前\/改后与验收草图最多 3 个场景\/分区/);
   assert.match(sketch, /入口技能有专用版式时从其规定/);
+  assert.match(sketch, /界面类功能出图默认画「界面故事板」/);
+  assert.match(sketch, /文字只留操作标签、短标题和关键状态/);
   assert.doesNotMatch(sketch, /spot-trace` 的功能地图/);
+  const rules = read(path.join(root, 'rules/AGENTS.md'));
+  assert.match(rules, /\*\*出图偏好\*\*：默认画「界面故事板」/);
+  assert.match(rules, /文字只留操作标签、短标题和关键状态，不用四栏文字卡堆规则/);
 });
 
 test('sketch skills offer PNG on request and keep only the latest 20 visuals', t => {
