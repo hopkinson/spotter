@@ -3,7 +3,7 @@ name: spot-release
 description: 预检发布、在授权后推进推送与部署跟踪（支持 GitHub Actions、原生 Git 与 npm 发布），核对迁移和线上验收。Use for 准备发布, 发布, or 盯部署.
 ---
 
-先读取目标仓库的发布说明、CI 触发条件、打包脚本、迁移命令和验证入口。确认仓库、远端、目标分支和发布范围。预检覆盖全部有效改动（包括未暂存、暂存及未跟踪代码），实际发布以已获授权的范围为准。自动识别发布适配器类型（GitHub Actions / 原生 Git / npm 包）。
+先读取目标仓库的发布说明、CI 触发条件、打包脚本、迁移命令和验证入口。确认仓库、远端、目标分支和发布范围。预检覆盖全部有效改动（包括未暂存、暂存及未跟踪代码），实际发布以已获授权的范围为准。按发布说明、workflow 与脚本的实际行为判定发布方式：只跑 CI 的 workflow 不算发布适配器；npm 发布与 GitHub Actions 可同时生效。
 
 ## 准备发布
 
@@ -21,9 +21,9 @@ description: 预检发布、在授权后推进推送与部署跟踪（支持 Git
    - 按授权范围暂存和提交。只有用户明确授权纳入全部有效改动时才全量暂存。提交前按公共规则核对实际暂存差异，推送前核对实际待推送提交和验收版本。发布内容有排除项时，用实际待发布提交的隔离检出完成构建验证及打包。
    - 推送会触发生产迁移或外部发布时，在预检里明确说明。推送授权范围必须涵盖该连带动作。
 2. **执行发布适配流**：
-   - **GitHub Actions 模式**（存在 `.github/workflows`）：授权后推送，匹配目标仓库、分支与提交的运行，必要时使用 `gh run list`、`gh run watch --exit-status` 和 `gh run view`，等待 CI 到终态并记录运行链接。
-   - **原生 Git 模式**（无 GitHub Actions 或私有自建 Git）：授权后执行 `git push <remote> <branch>`，校验远端分支最新 SHA 是否与本地一致，检查 post-receive/webhook 返回。
-   - **npm / 库发布模式**（含 package.json 且需发布包）：从已验证的发布版本预检版本号与 `npm pack --dry-run` 文件清单，获授权后从同一检出执行 `npm publish`，核对 npm registry 最新版本。
+   - **GitHub Actions 模式**（workflow 实际触发目标环境部署或 npm 发布）：授权后推送，匹配目标仓库、分支与提交的运行，必要时使用 `gh run list`、`gh run watch --exit-status` 和 `gh run view`，等待 CI 到终态并记录运行链接。
+   - **原生 Git 模式**（无匹配的 GitHub Actions 部署或私有自建 Git）：授权后执行 `git push <remote> <branch>`，校验远端分支最新 SHA 是否与本地一致，检查 post-receive/webhook 返回。
+   - **npm / 库发布模式**（含 package.json 且需发布包）：从已验证的发布版本预检版本号与 `npm pack --dry-run` 文件清单，获授权后从同一检出执行 `npm publish`，核对 npm registry 最新版本；由 Actions 触发发布时，等 workflow 结束后仍按本模式核对 npm registry。
 3. **核对结果**：核对实际部署/发布版本、迁移运行或跳过的结果、线上健康检查和已约定的只读业务验收。没有可查证的版本或线上证据就标明缺口。
 4. **异常恢复**：失败时定位步骤，报告迁移状态和重试或回滚方案。生产重试、手动迁移和回滚须另有明确授权。
 

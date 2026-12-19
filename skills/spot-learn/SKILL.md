@@ -6,7 +6,7 @@ description: 提取开发经验与踩坑教训，沉淀为项目规则或全局�
 用本目录的 `scripts/learn.mjs` 记录规则或查看已沉淀知识。
 
 ### 规则存储位置
-- **项目级（默认）**：优先写入已有的 `rules/AGENTS.md`；否则使用已有的 `.agents/rules/spot-workflow.md`。若后者通过 `@[名称](路径)` 引用了存在的文件，则写入该文件；引用目标不存在时仍写入 `spot-workflow.md`。两者均不存在时，写入 `.agents/rules/learned.md`。
+- **项目级（默认）**：优先写入已有的 `rules/AGENTS.md`；否则使用已有的 `.agents/rules/spot-workflow.md`。若后者通过 `@[名称](路径)` 引用了存在的文件，则写入该文件；引用目标不存在时仍写入 `spot-workflow.md`。两者均不存在时不自动猜目标：停下并用 `--target` 指定当前助手实际加载的项目规则文件（如 `AGENTS.md` / `CLAUDE.md`）。
 - **全局级**：使用 `--scope global` 写入 `~/.spotter/rules.md`。
 - **显式目标**：使用 `--target <文件路径>` 覆盖上述默认路径；相对路径以当前业务项目工作目录解析。
 

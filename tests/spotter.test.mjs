@@ -50,7 +50,7 @@ function entries(home) {
 test('manifest discovers public entries and bundled licenses', t => {
   const manifest = JSON.parse(read(path.join(root, '.agents/skills.json')));
   const discovered = manifest.entries.flatMap(entry => entries(path.join(root, entry.path))).sort();
-  assert.deepEqual(discovered, ['spot-audit', 'spot-bug', 'spot-graph', 'spot-learn', 'spot-plan', 'spot-refactor', 'spot-release', 'spot-review', 'spot-trace', 'spot-update', 'spot-weekly']);
+  assert.deepEqual(discovered, ['spot-audit', 'spot-bug', 'spot-graph', 'spot-learn', 'spot-plan', 'spot-refactor', 'spot-release', 'spot-review', 'spot-trace', 'spot-weekly']);
   for (const name of bundledSkills) {
     assert.ok(!discovered.includes(name), name);
     const directory = path.join(root, 'bundled-skills', name);
@@ -249,7 +249,7 @@ test('installation updates one snapshot and preserves project files', t => {
     for (const name of [entry, helper]) {
       assert.deepEqual(fs.readFileSync(path.join(home, name)), fs.readFileSync(path.join(source, name)));
     }
-    for (const name of ['spot-audit', 'spot-bug', 'spot-plan', 'spot-refactor', 'spot-review', 'spot-trace', 'spot-update']) {
+    for (const name of ['spot-audit', 'spot-bug', 'spot-plan', 'spot-refactor', 'spot-review', 'spot-trace']) {
       const skill = path.join(home, 'skills', name, 'SKILL.md');
       const refs = [...read(skill).matchAll(/`(\.\.\/\.\.\/bundled-skills\/[^`]+)`/g)];
       assert.ok(refs.length, name);
@@ -563,6 +563,36 @@ test('learn add does not treat substring of existing rule as duplicate', t => {
   assert.match(read(target), /- 禁止使用 any 类型\n- any\n/);
 });
 
+test('learn requires --target when no known project rule file exists', t => {
+  const project = temp(t);
+  const missing = probe(project, learnScript, 'add', '--rule', '必须用邮箱精确过滤');
+  assert.notEqual(missing.status, 0);
+  assert.match(missing.stderr, /--target/);
+  assert.ok(!fs.existsSync(path.join(project, '.agents', 'rules', 'learned.md')));
+
+  put(path.join(project, 'AGENTS.md'), '# Project rules\n');
+  node(project, learnScript, 'add', '--rule', '必须用邮箱精确过滤', '--target', 'AGENTS.md');
+  assert.match(read(path.join(project, 'AGENTS.md')), /- 必须用邮箱精确过滤/);
+  assert.match(node(project, learnScript, 'list', '--target', 'AGENTS.md'), /必须用邮箱精确过滤/);
+
+  const existing = temp(t);
+  put(path.join(existing, 'rules', 'AGENTS.md'), '# Rules\n');
+  node(existing, learnScript, 'add', '--rule', '默认目标仍用已有规则文件');
+  assert.match(read(path.join(existing, 'rules', 'AGENTS.md')), /- 默认目标仍用已有规则文件/);
+});
+
+test('weekly and release wording fixes stay aligned with their commands', () => {
+  const weekly = read(path.join(root, 'skills/spot-weekly/SKILL.md'));
+  assert.match(weekly, /只取 `git config user\.email`/);
+  assert.match(weekly, /字面精确比对/);
+  assert.doesNotMatch(weekly, /--author="<当前用户>"/);
+
+  const release = read(path.join(root, 'skills/spot-release/SKILL.md'));
+  assert.match(release, /只跑 CI 的 workflow 不算发布适配器/);
+  assert.match(release, /npm 发布与 GitHub Actions 可同时生效/);
+  assert.match(release, /workflow 结束后仍按本模式核对 npm registry/);
+});
+
 test('spot-hint detects file bloat and branch audit thresholds, and manages pre-commit hook', t => {
   const directory = temp(t);
   const project = path.join(directory, 'hint-project');
@@ -769,6 +799,9 @@ test('refactor and audit advertise their modes in the description users see', ()
   assert.match(refactor, /口语「看结构/);
   assert.match(refactor, /无命中维度不出小节、只按下一条合并提示/);
   assert.match(refactor, /三个维度都无命中时不提示/);
+  assert.match(refactor, /默认运行 `--structure`、`--clean`，并静默巡检高置信度硬瓶颈/);
+  assert.match(refactor, /完整 `--optimize` 只在显式传参或口语要求「优化实现」时跑/);
+  assert.doesNotMatch(refactor, /默认自动运行 `--structure`、`--clean` 与完整 `--optimize`/);
 
   const audit = read(path.join(root, 'skills/spot-audit/SKILL.md'));
   assert.match(audit, /description: .*用法：spot-audit \[起点\] \[--full\] \[--ux\]/);
@@ -790,6 +823,9 @@ test('rules and review require test assertions to cover the change target', () =
   assert.match(review, /只输出发现/);
   assert.match(review, /证据不足按「关键验证缺口」报告/);
   assert.match(review, /无法补齐证据时列为关键验证缺口/);
+  assert.match(review, /无 `\[必修\]` 但有关键验证缺口（不含纯 UI \/ 手工走查缺口）/);
+  assert.match(review, /纯 UI 未走查按「纯 UI 走查缺口」报告，不阻断流程/);
+  assert.doesNotMatch(review, /纯 UI 未走查同样按「关键验证缺口」/);
   assert.match(rules, /另用 1 行报告验证与关键验证缺口/);
   assert.doesNotMatch(review, /验证证据遵循/);
   assert.match(rules, /无阻断时交付审查结论与缺口/);
@@ -818,6 +854,9 @@ test('plan and bug enforce 6-dimension boundary self-check (hits only) and deleg
   const bug = read(path.join(root, 'skills/spot-bug/SKILL.md'));
   assert.match(bug, /边界反查/);
   assert.match(bug, /原 Bug 复现/);
+  assert.match(bug, /完整路径先只给根因、行为变化与验收标准，提示 `回复「确认需求」`/);
+  assert.match(bug, /确认后再展示拟议 diff 与「怎么验」，提示 `回复「开工」`/);
+  assert.match(bug, /其余路径一次展示 diff 与「怎么验」，提示 `回复「开工」`/);
 });
 
 test('closeout reports lead with per-point before/after sketches and a reproduce path', () => {
@@ -1000,7 +1039,9 @@ test('spot-trace answers one hop unless a full walkthrough is asked for', () => 
   assert.match(trace, /\*\*全景模式\*\*/);
   assert.match(trace, /「整理 \/ 走查 \/ 全景」/);
   // Every hop carries its source, or the route is a guess.
-  assert.match(trace, /每个跳转标 `\[文件#L行\]`/);
+  assert.match(trace, /每个跳转标 `\[文件名\]\(\/绝对路径#L行号\)`/);
+  assert.match(trace, /首行 `\[文件名\]\(\/绝对路径#L行号\) · 事实`/);
+  assert.doesNotMatch(trace, /\[文件#L行\]|首行 `文件:行/);
   assert.match(trace, /标不出出处的那一跳不写/);
   // No sixth-section route means no step numbers to promise.
   assert.match(trace, /追问模式没有路线就没有步号/);
@@ -1011,17 +1052,20 @@ test('spot-trace answers one hop unless a full walkthrough is asked for', () => 
   assert.match(trace, /\[不做\]` 和原因/);
 });
 
-test('spot-trace draws a feature map instead of an execution flow', () => {
+test('spot-trace renders the shown interface/scene sketch instead of a feature map', () => {
   const trace = read(path.join(root, 'skills/spot-trace/SKILL.md'));
-  assert.match(trace, /出图画「功能地图」，不按执行先后串成流程图/);
-  for (const part of ['入口', '页面或模块', '功能点', '数据与状态']) assert.ok(trace.includes(part), part);
-  assert.match(trace, /分组框、层级和连线表达归属与交互/);
-  assert.match(trace, /纯后台功能把页面或模块画成服务\/任务模块/);
-  assert.match(trace, /不把函数调用流水和文件名堆进去/);
-  assert.doesNotMatch(trace, /主干流程与关键分支；纯后台功能画数据场景卡片 \+ 流程/);
+  // The trace PNG keeps the same interface/scene sketch the user just saw, including real flow branches.
+  assert.match(trace, /出图沿用刚展示的界面\/场景草图/);
+  assert.match(trace, /有界面画真实页面、弹窗或区域线框（核心控件、字段与状态）/);
+  assert.match(trace, /无界面画数据输入输出场景卡片 \+ 流程/);
+  assert.match(trace, /按真实操作或系统触发的主线与关键分支组织/);
+  assert.match(trace, /最多 3 个场景\/分区/);
+  assert.match(trace, /不改画四栏「功能地图」/);
+  assert.match(trace, /不把函数调用流水或文件名堆进图里/);
   const sketch = read(path.join(root, 'bundled-skills/spot-before-after-sketch/SKILL.md'));
   assert.match(sketch, /改前\/改后与验收草图最多 3 个场景\/分区/);
-  assert.match(sketch, /入口技能有专用版式（如 `spot-trace` 的功能地图）时从其规定/);
+  assert.match(sketch, /入口技能有专用版式时从其规定/);
+  assert.doesNotMatch(sketch, /spot-trace` 的功能地图/);
 });
 
 test('sketch skills offer PNG on request and keep only the latest 20 visuals', t => {
@@ -1116,74 +1160,20 @@ test('review closeout adds a trace walkthrough reminder without gating delivery'
   assert.match(spec, /过审且有未提交改动：\n【下一步操作】\n- 回复「提交」或 \/spot-release\n- \/spot-trace <功能名>（走查后回复「出图」看功能图，不阻断提交）/);
 });
 
-test('rules require the automatic update check at the top of a closeout', () => {
+test('retired spot-update command stays removed from public surfaces', () => {
+  assert.ok(!fs.existsSync(path.join(root, 'skills/spot-update')));
   const rules = read(path.join(root, 'rules/AGENTS.md'));
-  assert.match(rules, /自动更新检查.*spot-update\/scripts\/check\.mjs/);
-  assert.match(rules, /正文最顶部独占一块「⬆️ 有新版本可用」/);
-  // Update notices stop competing for the single maintenance-reminder slot.
-  assert.match(rules, /审计（含体验评审）、重构、周报共用该名额/);
-  assert.ok(fs.statSync(path.join(root, 'skills/spot-update/scripts/check.mjs')).isFile());
+  assert.doesNotMatch(rules, /spot-update|自动更新检查|检查技能更新/);
+  const layout = read(path.join(root, 'scripts/install-layout.mjs'));
+  assert.doesNotMatch(layout, /spot-update|check\.mjs/);
+  for (const file of ['README.md', 'README_EN.md', 'docs/WORKFLOW_SPEC.md', 'CONTRIBUTING.md', 'PLAN.md']) {
+    assert.doesNotMatch(read(path.join(root, file)), /spot-update/);
+  }
+  assert.doesNotMatch(read(path.join(root, 'INSTALL.md')), /自动核对一次|检查工具自身更新/);
+  assert.doesNotMatch(read(path.join(root, 'tests/workflow-replay.md')), /spot-update|检查工具更新|自动更新无变化静默/);
 });
 
-test('update check stays silent unless upstream moved, and throttles to once a day', async t => {
-  const { checkUpdates } = await import(pathToFileURL(path.join(root, 'skills/spot-update/scripts/check.mjs')).href);
-  const home = temp(t);
-  const installed = 'a'.repeat(40);
-  const upstream = 'b'.repeat(40);
-  let calls = 0;
-  const head = () => { calls += 1; return upstream; };
-  const project = temp(t);
-  put(path.join(project, '.spotter-install.json'), JSON.stringify({ tools: ['codex'], hashes: {}, sourceCommit: installed }));
-
-  const found = checkUpdates({ root: project, home, head });
-  assert.equal(found.upstream, upstream);
-  assert.match(found.command, new RegExp(`spotter#${upstream} --source-commit ${upstream}$`));
-  assert.doesNotMatch(found.command, /--global/);
-
-  // Same install, same day: cached, so no second upstream lookup.
-  assert.equal(checkUpdates({ root: project, home, head }), null);
-  assert.equal(calls, 1);
-  // Next day the same candidate is reported again.
-  assert.equal(checkUpdates({ root: project, home, head, now: Date.now() + 25 * 3600_000 }).upstream, upstream);
-
-  // No installation and a local dev copy never go online.
-  assert.equal(checkUpdates({ root: temp(t), home, head }), null);
-  const dev = temp(t);
-  put(path.join(dev, '.spotter-install.json'), JSON.stringify({ tools: ['codex'], hashes: {} }));
-  assert.equal(checkUpdates({ root: dev, home, head }), null);
-  assert.equal(calls, 2);
-
-  // Offline failures are throttled too, so every closeout does not retry.
-  const offlineProject = temp(t);
-  put(path.join(offlineProject, '.spotter-install.json'), JSON.stringify({ tools: ['codex'], hashes: {}, sourceCommit: installed }));
-  let offline = 0;
-  const quiet = () => { offline += 1; return null; };
-  assert.equal(checkUpdates({ root: offlineProject, home, head: quiet }), null);
-  assert.equal(checkUpdates({ root: offlineProject, home, head: quiet }), null);
-  assert.equal(offline, 1);
-
-  // Up to date: reported as nothing, including when the state file is corrupt.
-  const current = temp(t);
-  put(path.join(current, '.spotter-install.json'), JSON.stringify({ tools: ['codex'], hashes: {}, sourceCommit: installed }));
-  put(path.join(current, '.spotter/update-check.json'), '{not json');
-  assert.equal(checkUpdates({ root: current, home, head: () => installed }), null);
-
-  // Both scopes installed: the project copy is the effective one, with no --global.
-  const bothHome = temp(t);
-  put(path.join(bothHome, '.spotter/global-install.json'), JSON.stringify({ tools: ['codex'], hashes: {}, sourceCommit: 'c'.repeat(40) }));
-  const bothProject = temp(t);
-  put(path.join(bothProject, '.spotter-install.json'), JSON.stringify({ tools: ['codex'], hashes: {}, sourceCommit: installed }));
-  const both = checkUpdates({ root: bothProject, home: bothHome, head: () => upstream });
-  assert.equal(both.installed, installed);
-  assert.doesNotMatch(both.command, /--global/);
-
-  // No project install: fall back to the global receipt and its --global command.
-  const globalHome = temp(t);
-  put(path.join(globalHome, '.spotter/global-install.json'), JSON.stringify({ tools: ['codex'], hashes: {}, sourceCommit: installed }));
-  assert.match(checkUpdates({ root: temp(t), home: globalHome, head }).command, /--global --source-commit/);
-});
-
-test('global rules render absolute helper and update-check paths or fail loudly', async () => {
+test('global rules render absolute helper paths or fail loudly', async () => {
   const { renderRules, createInstallLayout } = await import(pathToFileURL(path.join(root, 'scripts/install-layout.mjs')).href);
   const layout = createInstallLayout({ root: '/tmp/spotter-home', global: true });
   const target = layout.targets.get('antigravity-cli');
@@ -1191,14 +1181,10 @@ test('global rules render absolute helper and update-check paths or fail loudly'
   const rules = read(path.join(root, 'rules/AGENTS.md'));
   const rendered = renderRules(latin(rules), layout, target);
   assert.match(rendered, /\/tmp\/spotter-home\/\.agents\/bundled-skills\/<name>\/SKILL\.md/);
-  // The update check must be runnable from any business project, so it needs an absolute path.
-  assert.match(rendered, /`\/tmp\/spotter-home\/\.agents\/skills\/spot-update\/scripts\/check\.mjs`/);
   const reworded = rules.replace(/^- 内部辅助.*$/m, '- 内部辅助技能默认从随包的 `bundled-skills/<name>/SKILL.md`。');
   assert.match(renderRules(latin(reworded), layout, target), /\/tmp\/spotter-home\/\.agents\/bundled-skills\/<name>\/SKILL\.md/);
   const stripped = rules.replace(/^- 内部辅助.*$/m, '');
   assert.throws(() => renderRules(latin(stripped), layout, target), /Cannot render helper path/);
-  const withoutCheck = rules.replace(/`skills\/spot-update\/scripts\/check\.mjs`/, '随包脚本');
-  assert.throws(() => renderRules(latin(withoutCheck), layout, target), /Cannot render update check path/);
 });
 
 test('before-after sketch defaults to vertical text flows and borderless wireframes for UI', () => {

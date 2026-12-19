@@ -8,7 +8,7 @@
     <img src="https://img.shields.io/badge/license-MIT-blue" alt="MIT" />
     <img src="https://img.shields.io/badge/node-%E2%89%A522-339933" alt="Node 22+" />
     <img src="https://img.shields.io/badge/Codex%20%7C%20Claude%20Code%20%7C%20Antigravity%20%7C%20Pi-supported-8A2BE2" alt="Supported assistants" />
-    <img src="https://img.shields.io/badge/commands-11-orange" alt="11 commands" />
+    <img src="https://img.shields.io/badge/commands-10-orange" alt="10 commands" />
   </p>
 </div>
 
@@ -28,7 +28,7 @@ Spotter 为 AI 助手注入了三大核心防线，拒绝客套与黑盒：
 - **直观前后对照文本草图**：改前/改后按公共规则「草图规范」统一出图——流程/状态用纵向 `text` 步骤流（含异常拦截分支与 `[+]`/`[-]`/`[~]` 变化标记），页面布局用无右侧竖线的极简线框 + 底部状态行，告别窄屏缩字和中文错位。
 - **Bug 诊断防盲猜熔断**：多假设排查防锚定，连续 2 次定位失败自动插入 `[DEBUG-xxx]` 临时探针（用完即删），连续 3 次未果建议清空上下文，并反向扫同类调用方与对称路径。
 - **个人视角 Git 周报**：`/spot-weekly` 自动按当前 Git 作者过滤提交，排除协作者噪音，聚合成「进展 + 卡点 + 计划」草稿，告别 commit 流水账。
-- **本地膨胀与审计阈值巡检**：支持 `npm run hint` 或 `npm run hook:install` 挂载 `pre-commit` 检查，感知单文件 >300 行膨胀与累计提交/改动量（≥10 提交或 +500 行）并提示重构或审计。
+- **本地膨胀与审计阈值巡检（仅 Spotter 仓库内）**：在 Spotter 仓库检出中运行 `npm run hint` 或 `npm run hook:install` 挂载 `pre-commit` 检查，感知暂存/最近提交中单文件 >300 行膨胀与累计提交/改动量（≥10 提交或 +500 行）并提示重构或审计；安装到业务项目的技能不包含该脚本。
 - **体验评审与前端兜底**：`/spot-audit --ux` 专查过度设计、交互繁琐、文案啰嗦与页面体验；UI 改动在缺少浏览器走查条件时，自动附改前/改后 `text` 线框图（缺改前时用现状代替）供客户端目视确认，并在分批整改过审后持续推进剩余项。
 
 ### 典型交互：订单列表增加「导出 CSV」（高风险两次确认，`/spot-plan`）
@@ -81,7 +81,7 @@ Spotter 为 AI 助手注入了三大核心防线，拒绝客套与黑盒：
 
 3. **确认后实施**：AI 落码并跑通上述回归测试，附终端 `exit code 0` 凭证交付，自动推荐 `/spot-review` 独立把关。
 
-此例涉及数据导出与权限边界，按两次确认处理；日常局部文案或样式微调走轻量路径即可直接修改验证，常规无高危因素的功能则在 `/spot-plan` 下一次确认开工。想看 Bug 排查、只读走查、发布跟踪、周报等更多完整对话例子，见 [工作流全景规范](docs/WORKFLOW_SPEC.md)。
+此例涉及数据导出与权限边界，按两次确认处理；日常局部文案或样式微调走轻量路径即可直接修改验证，常规无高危因素的功能则在 `/spot-plan` 下一次确认开工。想看 Bug 排查、只读走查、发布跟踪、周报等更多教学对话示例，见 [工作流全景规范](docs/WORKFLOW_SPEC.md)。
 
 ## 快速开始
 
@@ -108,7 +108,7 @@ npx --yes --allow-git=root github:hopkinson/spotter codex --global
 > 注：Codex 环境使用 `$` 前缀（如 `$spot-plan`），Pi 环境使用 `/skill:` 前缀（如 `/skill:spot-plan`）。
 
 > [!TIP]
-> **更多实战示例与完整流转**：[工作流全景规范（WORKFLOW_SPEC.md）](docs/WORKFLOW_SPEC.md) 收录了 **11 个命令的端到端真实对话示例**（含输入指令、改前改后草图与交付凭据），以及风险分级状态机、三级证据阶梯和统一收尾规则。
+> **更多教学示例与完整流转**：[工作流全景规范（WORKFLOW_SPEC.md）](docs/WORKFLOW_SPEC.md) 收录了 **10 个命令的教学对话示例**（含输入指令与预期交付，其中 spot-plan、spot-bug 带改前改后草图；示例中的测试输出为假设），以及风险分级状态机、三级证据阶梯和统一收尾规则。
 
 | 你想做什么（日常说法） | 对应命令 | 核心交付物（看得到的凭据） |
 | :--- | :--- | :--- |
@@ -122,13 +122,10 @@ npx --yes --allow-git=root github:hopkinson/spotter codex --global
 | 建个代码图谱 | [`/spot-graph`](skills/spot-graph/SKILL.md) | **增量知识图谱**，提交后自动刷新 |
 | 沉淀开发经验 | [`/spot-learn`](skills/spot-learn/SKILL.md) | **可复用规则草案**，确认后写入项目规则或全局偏好 |
 | 写本周周报 | [`/spot-weekly`](skills/spot-weekly/SKILL.md) | **进度周报草稿**，按自然周或 `--limit` 天数汇总 Git 进展 |
-| 升级随包技能 | [`/spot-update`](skills/spot-update/SKILL.md) | **上游版本与许可检查**，确认后升级 |
 
 ## 更新与移除
 
 按安装方式选择命令；全局操作加 `--global`，项目操作在目标项目根目录执行。
-
-装好后助手在每次收尾自动核对上游，有新版本时在回复顶部单独提示更新命令；也可以直接说「检查更新」立即核对。
 
 更新已安装的工具：
 

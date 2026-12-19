@@ -163,7 +163,7 @@ test('Pi shares global skills with Codex and writes rules only to its agent dire
   assert.deepEqual(JSON.parse(read(receiptPath)).tools, ['pi']);
   assert.ok(read(pi).startsWith('# Personal Pi\r\n'));
   assert.ok(read(pi).includes(path.join(home, '.agents/bundled-skills').replaceAll('\\', '/')));
-  for (const name of ['spot-plan', 'spot-update']) {
+  for (const name of ['spot-plan', 'spot-weekly']) {
     assert.ok(fs.existsSync(path.join(home, '.agents/skills', name, 'SKILL.md')));
   }
   assert.ok(!fs.existsSync(path.join(home, '.codex/AGENTS.md')));
@@ -281,7 +281,7 @@ test('Antigravity discovers shared global tools through its native manifest', t 
   assert.equal(path.resolve(entry.path), path.join(home, '.agents/skills'));
   assert.deepEqual([...entry.include_only].sort(), [
     'spot-audit', 'spot-bug', 'spot-graph', 'spot-learn', 'spot-plan', 'spot-refactor',
-    'spot-release', 'spot-review', 'spot-trace', 'spot-update', 'spot-weekly',
+    'spot-release', 'spot-review', 'spot-trace', 'spot-weekly',
   ]);
   for (const name of entry.include_only) assert.ok(fs.existsSync(path.join(entry.path, name, 'SKILL.md')));
   assert.ok(!fs.existsSync(path.join(home, '.gemini/config/skills')));

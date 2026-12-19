@@ -54,13 +54,7 @@ npx --yes --allow-git=root github:hopkinson/spotter --global --recover
 
 ## 安装与更新
 
-### 检查工具自身更新
-
-每次会话收尾会自动核对一次：读取安装记录里的 `sourceCommit`，用 `git ls-remote https://github.com/hopkinson/spotter HEAD` 取上游提交后对比，24 小时内不重复联网，所以同一版本每天最多提示一次。有新版时在回复顶部单独提示更新命令，断网、本地开发版或上游无变化时不出声，也不自动安装。节流状态写在安装范围旁的 `.spotter/update-check.json`，删掉它不影响任何已安装文件；它是本地缓存，项目里可加进 `.gitignore`。你说「检查更新」时助手会立即再核对一次。
-
-从本地检出或工作区有未提交改动时安装的副本没有 `sourceCommit`，按本地开发版说明，不拿远端 HEAD 冒充当已安装版本。
-
-确认升级后按原范围重装。远程安装固定提交时（两处 `<SHA>` 用同一个完整提交号）：
+需要固定到某个版本时，按原范围重装。远程安装固定提交时（两处 `<SHA>` 用同一个完整提交号）：
 
 ```text
 npx --yes --allow-git=root github:hopkinson/spotter#<SHA> --global --source-commit <SHA>
@@ -85,9 +79,9 @@ npx --yes --allow-git=root github:hopkinson/spotter codex
 - 手动启用过的前端 hook 或快捷方式先用对应命令关闭。用 `$spot-graph` 启用过提交后刷新时，先运行 `$spot-graph --off`。再在目标项目运行 `npx --yes --allow-git=root github:hopkinson/spotter --remove`。移除范围是脚本安装的内容和规则标记段，项目规则文件和私人日志会保留。
 - 安装、更新或移除意外中断时，先确认安装进程已退出，再在目标项目运行 `npx --yes --allow-git=root github:hopkinson/spotter --recover`。未完成的改动会回滚，已完成的安装只清理暂存文件。若提示文件又被编辑过，保留 `.spotter-install-staging` 中的恢复清单和备份。
 
-## 可选：本地膨胀与审计阈值巡检（`spot-hint`）
+## 可选：本地膨胀与审计阈值巡检（`spot-hint`，仅 Spotter 仓库内）
 
-Spotter 仓库自带轻量巡检脚本 `scripts/spot-hint.mjs`，用于感知本次改动中超过 300 行的源码文件以及当前分支相对基线（`@{u}` 或 `main`/`master`）累计 ≥10 次提交或 +500 行新增的未审计变动，并提示调用 `spot-refactor` 或 `spot-audit`：
+Spotter 仓库自带轻量巡检脚本 `scripts/spot-hint.mjs`，只在 Spotter 仓库检出内、于仓库根目录使用；安装器不会把它或下列 npm 脚本复制到业务项目，生成的 hook 也只查找本仓库的 `scripts/spot-hint.mjs` 或 `.agents/scripts/spot-hint.mjs`。它感知暂存区或最近一次提交中的非忽略文件（含 md/json，不限源码）是否超过 300 行，以及当前分支相对基线（`@{u}` 或 `main`/`master`）累计 ≥10 次提交或 +500 行新增的未审计变动，并提示调用 `spot-refactor` 或 `spot-audit`：
 
 ```text
 # 手动执行一次检查

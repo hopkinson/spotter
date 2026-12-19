@@ -7,7 +7,7 @@
 | 目录 / 文件 | 职责 |
 | :--- | :--- |
 | `rules/AGENTS.md` | 所有客户端共用的核心协作规范（回复风格、风险路径、三级验证、统一收尾）。 |
-| `skills/spot-*/` | 对外注册的 11 个斜杠命令入口及其辅助脚本。 |
+| `skills/spot-*/` | 对外注册的 10 个斜杠命令入口及其辅助脚本。 |
 | `bundled-skills/` | 不在菜单注册的内部辅助能力（如诊断、草图、评审、前端规范）；来源与许可见 `bundled-skills/SOURCES.md`。 |
 | `scripts/install*.mjs` | 全局与项目级安装、更新、卸载及中断恢复脚本。 |
 | `scripts/spot-hint.mjs` | 本地文件膨胀与未审计阈值检查脚本（`npm run hint` / `pre-commit`）。 |

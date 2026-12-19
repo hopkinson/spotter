@@ -28,12 +28,20 @@ function resolveDefaultTarget(scope, cwd = process.cwd()) {
     return workflowFile;
   }
 
-  const agentsRule = path.join(cwd, '.agents', 'rules', 'learned.md');
-  return agentsRule;
+  return null;
 }
 
 function normalizeText(text) {
   return (text || '').trim();
+}
+
+function requireTarget(args, scope, cwd) {
+  const target = args.target ? path.resolve(cwd, args.target) : resolveDefaultTarget(scope, cwd);
+  if (!target) {
+    console.error('错误：没有可确认的默认规则目标。请用 --target 指定当前助手实际加载的项目规则文件（如 AGENTS.md / CLAUDE.md）。');
+    process.exit(1);
+  }
+  return target;
 }
 
 function handleAdd(args, cwd = process.cwd()) {
@@ -44,7 +52,7 @@ function handleAdd(args, cwd = process.cwd()) {
   }
 
   const scope = args.scope === 'global' ? 'global' : 'project';
-  const target = args.target ? path.resolve(cwd, args.target) : resolveDefaultTarget(scope, cwd);
+  const target = requireTarget(args, scope, cwd);
   const category = normalizeText(args.category) || '沉淀经验';
 
   fs.mkdirSync(path.dirname(target), { recursive: true });
@@ -98,7 +106,7 @@ function handleAdd(args, cwd = process.cwd()) {
 
 function handleList(args, cwd = process.cwd()) {
   const scope = args.scope === 'global' ? 'global' : 'project';
-  const target = args.target ? path.resolve(cwd, args.target) : resolveDefaultTarget(scope, cwd);
+  const target = requireTarget(args, scope, cwd);
 
   if (!fs.existsSync(target)) {
     console.log('暂无已沉淀规则。');

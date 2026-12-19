@@ -8,7 +8,7 @@
     <img src="https://img.shields.io/badge/license-MIT-blue" alt="MIT" />
     <img src="https://img.shields.io/badge/node-%E2%89%A522-339933" alt="Node 22+" />
     <img src="https://img.shields.io/badge/Codex%20%7C%20Claude%20Code%20%7C%20Antigravity%20%7C%20Pi-supported-8A2BE2" alt="Supported assistants" />
-    <img src="https://img.shields.io/badge/commands-11-orange" alt="11 commands" />
+    <img src="https://img.shields.io/badge/commands-10-orange" alt="10 commands" />
   </p>
 </div>
 
@@ -28,7 +28,7 @@ Spotter injects three core guardrails into your AI coding assistant:
 - **Readable Before/After Text Sketches**: Flow and state changes default to vertical `text` step diagrams (with error/intercept branches and `[+]`/`[-]`/`[~]` change markers, never shrinking in narrow panes), while UI layouts use borderless wireframes with state footers.
 - **Anti-Guessing Circuit Breaker (`/spot-bug`)**: Tests 2–3 falsifiable hypotheses, inserts temporary `[DEBUG-xxx]` probes after 2 failed attempts (cleaned up before diffing), suggests context reset after 3 failures, and back-scans callers and symmetric paths.
 - **Author-Scoped Weekly Reports (`/spot-weekly`)**: Filters Git commits by the current author to exclude collaborator noise and aggregates work into a pragmatic "Progress + Blockers + Next Week" draft.
-- **Local Bloat & Audit Threshold Hints**: Run `npm run hint` or `npm run hook:install` to flag changed files over 300 lines and un-audited branch growth (≥10 commits or +500 insertions) on `pre-commit`.
+- **Local Bloat & Audit Threshold Hints (Spotter repo only)**: In a Spotter checkout, run `npm run hint` or `npm run hook:install` to flag staged/recent-commit files over 300 lines and un-audited branch growth (≥10 commits or +500 insertions) on `pre-commit`; the script is not installed into business projects.
 - **UX Audit & Frontend Fallback**: `/spot-audit --ux` reviews over-engineering, interaction friction, verbose copy, and UI quality; when automated browser checks are unavailable, UI edits include a borderless `text` wireframe for manual verification while keeping remaining batch items active.
 
 ### Example: Adding "Export CSV" to Order List (High-Risk Two-Step Approval, `/spot-plan`)
@@ -70,7 +70,7 @@ Spotter injects three core guardrails into your AI coding assistant:
 
 3. **After approval**: AI applies changes, runs the boundary-aware regression tests with terminal `exit code 0` evidence, and recommends `/spot-review` for independent gating.
 
-Because this example involves data export and permission boundaries, it uses two-step approval; local copy tweaks take the lightweight path directly, while standard features under `/spot-plan` use one-step approval. For full end-to-end walkthroughs of bug diagnosis, tracing, releases, and weekly reports, see the [Workflow Specification (Chinese)](docs/WORKFLOW_SPEC.md).
+Because this example involves data export and permission boundaries, it uses two-step approval; local copy tweaks take the lightweight path directly, while standard features under `/spot-plan` use one-step approval. For more teaching dialogue examples of bug diagnosis, tracing, releases, and weekly reports, see the [Workflow Specification (Chinese)](docs/WORKFLOW_SPEC.md).
 
 ## Quick Start
 
@@ -95,7 +95,7 @@ Need a pinned version for a team project? See [project installation](INSTALL.md#
 > Note: In Codex, use the `$` prefix (e.g. `$spot-plan`). In Pi, use the `/skill:` prefix (e.g. `/skill:spot-plan`).
 
 > [!TIP]
-> **More Walkthroughs & Full State Machine**: The [Workflow Specification (WORKFLOW_SPEC.md, Chinese)](docs/WORKFLOW_SPEC.md) includes **11 end-to-end command examples** (prompts, before/after sketches, and terminal deliverables), plus risk-tiered approval flows, the verification evidence ladder, and closeout rules.
+> **More Teaching Examples & Full State Machine**: The [Workflow Specification (WORKFLOW_SPEC.md, Chinese)](docs/WORKFLOW_SPEC.md) includes **10 teaching dialogue examples** (prompts and expected deliverables; spot-plan and spot-bug include before/after sketches, and sample test outputs are hypothetical), plus risk-tiered approval flows, the verification evidence ladder, and closeout rules.
 
 | Everyday Scenario | Command | Core Deliverables (Verifiable Evidence) |
 | :--- | :--- | :--- |
@@ -109,7 +109,6 @@ Need a pinned version for a team project? See [project installation](INSTALL.md#
 | Maintain code graph | [`/spot-graph`](skills/spot-graph/SKILL.md) | **Incremental code graph**, auto-refreshed on commit |
 | Capture reusable learnings | [`/spot-learn`](skills/spot-learn/SKILL.md) | **Draft reusable rules**, saved to project rules or global preferences after approval |
 | Draft weekly report | [`/spot-weekly`](skills/spot-weekly/SKILL.md) | **Progress report draft**, aggregated from Git commits by week or `--limit` days |
-| Upgrade bundled skills | [`/spot-update`](skills/spot-update/SKILL.md) | **Upstream version & license check**, upgraded on approval |
 
 ## Update and Remove
 
